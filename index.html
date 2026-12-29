@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3a3f8f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="太空360">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>太空 360 · Space 360</title>
+<meta name="claude:search" content="A bilingual Chinese and English 3D space encyclopedia for phones. Play, pause and scrub live 3D simulations of the planets' orbits, the seasons and an asteroid impact, switch views and strength levels, spin a globe of real events, browse a history timeline and try a stargazing checklist and quiz.">
+<style>
+:root{--bg:#f4f5fa;--card:#fff;--ink:#1c2030;--sub:#5d6478;--line:#e2e4ee;--brand:#3a3f8f;
+  --chip:#eceef6;--accent:#d2561c;--shadow:0 1px 3px rgba(0,0,0,.08);--r:14px;--safe-b:env(safe-area-inset-bottom,0px)}
+[data-theme=dark]{--bg:#121420;--card:#1b1e2c;--ink:#e8eaf4;--sub:#9aa0b8;--line:#2a2e40;
+  --brand:#9aa2ff;--chip:#24283a;--shadow:none}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.55 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+h1{font-size:24px;margin:4px 0 10px}h2{font-size:19px;margin:18px 0 8px}h3{font-size:16px;margin:14px 0 6px}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;
+  padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--card);border-bottom:1px solid var(--line)}
+.logo{display:flex;flex-direction:column;text-decoration:none;color:inherit;margin-right:auto;line-height:1.15}
+.logo b{font-size:18px}.logo small{font-size:11px;color:var(--sub)}
+.seg{display:flex;background:var(--chip);border-radius:99px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:5px 10px;border-radius:99px;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--brand);color:#fff;font-weight:700}
+[data-theme=dark] .seg button[aria-pressed=true]{color:#121420}
+.icon{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);flex:none}
+main{padding:14px 14px calc(84px + var(--safe-b));max-width:980px;margin:auto}
+.tabbar{position:fixed;inset:auto 0 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);
+  padding-bottom:var(--safe-b);z-index:10}
+.tabbar a{flex:1;text-align:center;padding:6px 0;text-decoration:none;color:var(--sub);font-size:11px}
+.tabbar a span{display:block;font-size:20px}.tabbar a.on{color:var(--brand);font-weight:700;box-shadow:inset 0 3px var(--brand)}
+.en{color:var(--sub);font-size:.82em;margin-left:.35em;font-weight:400}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg)}
+.btn{border:0;background:var(--brand);color:#fff;border-radius:99px;padding:8px 16px;font-weight:700}
+[data-theme=dark] .btn{color:#121420}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.card{display:block;width:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);
+  padding:12px;text-align:left;margin:0}
+.card .note{margin-top:4px}
+.stripe{border-top:4px solid var(--c,var(--brand))}
+.stage{position:relative;aspect-ratio:4/3;border-radius:var(--r);overflow:hidden;background:#05060d}
+.stage canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+.stage .tools{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.stage .tools button{width:34px;height:34px;border-radius:9px;border:0;background:rgba(255,255,255,.85);color:#222}
+.stage .nogl{position:absolute;inset:0;display:grid;place-items:center;color:#cfd3ea;padding:20px;text-align:center}
+.herobar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-top:0;
+  border-radius:0 0 var(--r) var(--r);padding:10px 12px;margin-top:-6px}
+.herobar div{flex:1}
+.player{display:flex;align-items:center;gap:8px;margin:10px 0 4px}
+.track{flex:1;position:relative}.track input{width:100%}
+.track i{position:absolute;top:-2px;width:2px;height:8px;background:var(--accent);pointer-events:none}
+.cap{min-height:1.5em;font-weight:600;margin:2px 0 8px}
+.levels{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.levels button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 12px}
+.levels button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.wide{display:flex}.wide button{flex:1}
+#sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto}
+#sheet[hidden]{display:none}
+#sheet>header{position:sticky;top:0;z-index:3;display:flex;gap:8px;align-items:center;
+  padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:var(--card);border-bottom:1px solid var(--line)}
+.inner{padding:10px 10px calc(30px + var(--safe-b));max-width:980px;margin:auto}
+.tabs{display:flex;border-bottom:1px solid var(--line);margin-top:10px}
+.tabs button{flex:1;border:0;background:none;padding:10px 0;color:var(--sub)}
+.tabs button[aria-selected=true]{color:var(--brand);font-weight:700;box-shadow:inset 0 -3px var(--brand)}
+.phase{border-left:4px solid var(--brand);margin:10px 0}.phase.during{border-left-color:#c0392b}.phase.after{border-left-color:#2e8b57}
+.tl{border-left:2px solid var(--line);margin-left:6px;padding-left:16px}
+.tl .card{position:relative;margin:10px 0}.tl .card::before{content:"";position:absolute;left:-23px;top:18px;
+  width:10px;height:10px;border-radius:50%;background:var(--c,var(--accent))}
+.yr{color:var(--accent);font-weight:700;margin-right:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.note{font-size:13px;color:var(--sub)}
+.box{background:var(--chip);border-radius:var(--r);padding:12px;margin:12px 0}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.photos a{display:block;color:inherit;text-decoration:none;font-size:12px}
+.photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--chip)}
+label.chk{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;padding:10px 12px;margin:6px 0;cursor:pointer}
+label.chk input{width:20px;height:20px}
+.quiz button{display:block;width:100%;margin:6px 0;text-align:left}
+.quiz button.ok{background:#2e8b57;color:#fff}.quiz button.no{background:#c0392b;color:#fff}
+.evcard{position:absolute;left:8px;right:8px;bottom:8px;z-index:2}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#home"><b data-i18n="appName"></b><small data-i18n="appSub"></small></a>
+  <div class="seg" id="lang" role="group" aria-label="语言 Language">
+    <button data-l="zh">中</button><button data-l="both">中+EN</button><button data-l="en">EN</button></div>
+  <button class="icon" id="themeBtn" aria-label="深色 / 浅色 Dark or light">◐</button>
+</header>
+<main id="view"></main>
+<nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+<section id="sheet" role="dialog" aria-modal="true" hidden></section>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ================= DATA ================= */
+const UI = {
+  appName:['太空 360','Space 360'], appSub:['3D 太空百科','3D space encyclopedia'],
+  home:['首页','Home'], all:['全部','All'], map:['地图','Map'], history:['历史','History'], practice:['观星','Stargazing'],
+  enter:['进入模拟 ›','Open simulator ›'], back:['返回','Back'], learn:['认识','Learn'], prep:['动手','Try it'],
+  records:['记录','Records'], compare:['对照实景','Real world'], hint:['拖动可旋转，双指缩放','Drag to rotate, pinch to zoom'],
+  noGL:['此设备无法显示 3D。','3D is not available on this device.'],
+  illus:['说明：3D 场景是按科学原理制作的示意动画。大小、距离和时间为了看清楚而调整过。','Note: the 3D scenes are illustrations built on real science. Sizes, distances and timing are adjusted so you can see them.'],
+  intro:['3 个可操作的 3D 模拟：调参数、换视角、拖时间轴。','3 hands-on 3D simulators: change the settings, switch views, scrub the timeline.'],
+  how:['怎么回事','How it works'], signs:['怎么看出来','What to look for'], facts:['你知道吗','Did you know'],
+  scaleT:['参数对照','Settings explained'], wiki:['📚 维基百科','📚 Wikipedia'], details:['📚 详情','📚 Details'],
+  sim:['▶ 模拟','▶ Simulate'], onMap:['🗺️ 地图','🗺️ Map'], video:['▶ 看讲解视频（YouTube）','▶ Watch an explainer (YouTube)'],
+  photos:['真实照片','Real photos'], loading:['正在载入…','Loading…'], nophoto:['暂时找不到照片。','No photos found right now.'],
+  whatIllus:['哪些是示意','What is illustrative'], before:['之前','Before'], during:['进行中','During'], after:['之后','After'],
+  mapHint:['拖动转动地球，点圆点看事件。','Drag to turn the globe, tap a dot to see the event.'],
+  allCat:['全部','All'], checklist:['观星装备','Stargazing kit'], quiz:['小测验','Quick quiz'],
+  next:['下一题 ›','Next ›'], search:['搜索…','Search…'], recent:['重要事件','Key events'],
+};
+const CATS = {
+  sun:{ name:['太阳系','Solar system'], color:'#d98c1f' },
+  earth:{ name:['地球与天空','Earth and sky'], color:'#2f7fc1' },
+  rock:{ name:['天外来客','Visitors from space'], color:'#8a4fb3' },
+};
+const ITEMS = {
+  orbits:{ cat:'sun', emoji:'🪐', name:['行星轨道','Planet orbits'], hook:['离太阳越远，绕一圈越慢','The farther from the Sun, the slower the lap'],
+    scale:{ label:['时间速度','Time speed'], levels:['1 周/秒','1 月/秒','半年/秒','2 年/秒'], values:[7,30.4,182.6,730.5], def:1,
+      table:[['1 周/秒','每秒过 1 周','1 week per second'],['1 月/秒','每秒过 1 个月','1 month per second'],['半年/秒','每秒过半年','Half a year per second'],['2 年/秒','每秒过 2 年','2 years per second']] },
+    views:[['俯视','Top view'],['侧视','Side view']], duration:40, loop:true,
+    marks:[{t:0,l:['内行星：水、金、地、火','Inner planets: Mercury, Venus, Earth, Mars']},{t:14,l:['小行星带','The asteroid belt']},{t:24,l:['外行星：木、土、天王、海王','Outer planets: Jupiter, Saturn, Uranus, Neptune']}],
+    learn:{ intro:['八颗行星都沿着椭圆轨道绕太阳转，方向相同，几乎在同一平面上。','All eight planets circle the Sun on near-flat ellipses, in the same direction.'],
+      steps:[['太阳的引力把行星拉向自己','The Sun’s gravity pulls each planet inward'],['行星的速度让它不停“掉”却掉不进去','Each planet’s speed keeps it falling around, not in'],['越远引力越弱，速度越慢、路越长','Farther out, gravity is weaker, speed lower and the path longer'],['开普勒第三定律：周期² ∝ 距离³','Kepler’s third law: period² ∝ distance³']],
+      signs:[['金星、木星常是夜空最亮的“星”','Venus and Jupiter are often the brightest “stars”'],['行星不闪烁，几周内在星座间移动','Planets do not twinkle and drift among the stars over weeks']],
+      facts:[['海王星绕一圈约 165 年','Neptune takes about 165 years per lap'],['小行星带大部分是空的','The asteroid belt is mostly empty space']] },
+    prep:{ before:[['查星图 App，看今晚哪些行星可见','Check a sky app for tonight’s planets']], during:[['用双筒望远镜看木星的四颗大卫星','Use binoculars to spot Jupiter’s four big moons']], after:[['隔几晚再看，记下它们的位置变化','Look again a few nights later and note how they moved']] },
+    wiki:['https://zh.wikipedia.org/wiki/太阳系','https://en.wikipedia.org/wiki/Solar_System'], commons:'Solar System planets', yt:'solar system orbits explained',
+    illus:['行星大小放大了几千倍，距离按平方根压缩；周期是真实比例。','Planet sizes are enlarged thousands of times and distances square-root compressed; orbital periods keep true ratios.'] },
+  seasons:{ cat:'earth', emoji:'🌍', name:['四季','The seasons'], hook:['不是因为离太阳远近，而是地轴倾斜','Not distance from the Sun, but Earth’s tilt'],
+    scale:{ label:['地轴倾角','Axial tilt'], levels:['0°','23.4°','45°','90°'], values:[0,23.44,45,90], def:1,
+      table:[['0°','没有四季','No seasons'],['23.4°','今天的地球','Earth today'],['45°','极端的四季','Extreme seasons'],['90°','半年白天、半年黑夜','Half-year days and nights']] },
+    views:[['从太空看','From space'],['跟着地球','Follow Earth']], duration:24, loop:true,
+    marks:[{t:0,l:['春分：昼夜等长','March equinox: equal day and night']},{t:6,l:['夏至：北半球白天最长','June solstice: longest northern day']},{t:12,l:['秋分：昼夜等长','September equinox: equal day and night']},{t:18,l:['冬至：北半球白天最短','December solstice: shortest northern day']}],
+    learn:{ intro:['地轴倾斜约 23.4°，而且一年里始终指向同一方向。','Earth’s axis tilts about 23.4° and keeps pointing the same way all year.'],
+      steps:[['地球绕太阳一圈是一年','Earth circles the Sun once a year'],['朝向太阳的半球阳光更直、白天更长','The hemisphere tilted sunward gets steeper light and longer days'],['半年后换成另一半球','Six months later the other hemisphere has its turn'],['所以南北半球季节相反','So the seasons are opposite north and south']],
+      signs:[['正午影子冬长夏短','Noon shadows are long in winter, short in summer'],['日出方位一年里南北移动','Sunrise drifts north and south through the year']],
+      facts:[['地球离太阳最近是在一月初','Earth is closest to the Sun in early January'],['赤道附近四季不明显','Near the equator the seasons barely change']] },
+    prep:{ before:[['选一根竖直的杆子或笔','Find an upright stick or pen']], during:[['每月同一天正午量影子长度','Measure its noon shadow on the same day each month']], after:[['画成图，找出最短和最长的月份','Plot it and find the shortest and longest months']] },
+    wiki:['https://zh.wikipedia.org/wiki/季节','https://en.wikipedia.org/wiki/Season'], commons:'solstice sunrise', yt:'why do we have seasons',
+    illus:['地球和太阳的大小、距离都没按比例；“北纬 45° 白天长度”是按公式算的。','Sizes and distance are not to scale; the 45°N day length is computed from the formula.'] },
+  impact:{ cat:'rock', emoji:'☄️', name:['小行星撞击','Asteroid impact'], hook:['几秒钟，在地上留下一个坑','Seconds to make a crater'],
+    scale:{ label:['小行星直径','Asteroid size'], levels:['20 m','100 m','1 km','10 km'], values:[20,100,1000,10000], def:1,
+      table:[['20 m','空中爆炸，震碎玻璃','Airburst, shatters windows'],['100 m','约 1.5 km 宽的坑','Crater about 1.5 km wide'],['1 km','约 15 km 宽，区域性破坏','About 15 km wide, regional damage'],['10 km','约 150 km 宽，全球灾难','About 150 km wide, global disaster']] },
+    views:[['地面','Ground'],['地下剖面','Cross-section']], duration:28,
+    marks:[{t:4,l:['进入大气层，发光','Entering the air, glowing']},{t:12,l:['撞击！闪光和冲击波','Impact! Flash and shock wave']},{t:15,l:['碎屑抛出','Ejecta thrown out']},{t:20,l:['坑形成，尘埃落下','Crater formed, dust settles']}],
+    learn:{ intro:['小行星以每秒十几公里的速度撞上地面，动能瞬间变成热、冲击波和一个大坑。','An asteroid hits at over 10 km/s; its energy turns into heat, a shock wave and a crater.'],
+      steps:[['与大气摩擦压缩，表面发光','Air compression makes it glow'],['小的会在空中爆炸','Small ones explode in the air'],['大的撞到地面，冲击波向外扩散','Large ones hit and send out a shock wave'],['岩石被抛出，留下比自身大约 15 倍的坑','Rock is thrown out, leaving a crater about 15× its size']],
+      signs:[['火流星：比金星还亮的流星','Fireball: a meteor brighter than Venus'],['几分钟后可能听到音爆','A sonic boom may follow minutes later']],
+      facts:[['大的撞击很罕见，望远镜在持续巡查','Big impacts are rare, and telescopes keep watch'],['2022 年 DART 任务成功改变了一颗小行星的轨道','In 2022 the DART mission changed an asteroid’s orbit']] },
+    prep:{ before:[['看到很亮的火流星，留意窗户方向','If you see a big fireball, move away from windows']], during:[['先躲到墙后，等冲击波过去','Take cover behind a wall until the blast passes']], after:[['把时间和方向报告给天文台或当地机构','Report the time and direction to an observatory or local authority']] },
+    wiki:['https://zh.wikipedia.org/wiki/撞擊事件','https://en.wikipedia.org/wiki/Impact_event'], commons:'impact crater aerial', yt:'how impact craters form',
+    illus:['坑的大小、闪光和冲击波都按比例缩小来放进画面；城镇是虚构的。','Crater size, flash and shock wave are scaled to fit the view; the town is made up.'] },
+};
+const EVENTS = [
+  {id:'impact', year:-2.02e9, yl:['约 20 亿年前','~2 billion yrs ago'], name:['弗里德堡陨石坑','Vredefort crater'], impact:['已知最大的撞击坑','Largest known impact crater'], lat:-27.0, lon:27.5, wiki:'https://en.wikipedia.org/wiki/Vredefort_impact_structure'},
+  {id:'impact', year:-1.85e9, yl:['约 18.5 亿年前','~1.85 billion yrs ago'], name:['萨德伯里盆地','Sudbury Basin'], impact:['今天是重要矿区','Now a major mining area'], lat:46.6, lon:-81.2, wiki:'https://en.wikipedia.org/wiki/Sudbury_Basin'},
+  {id:'impact', year:-6.6e7, yl:['6600 万年前','66 million yrs ago'], name:['希克苏鲁伯撞击','Chicxulub impact'], impact:['非鸟恐龙灭绝','End of the non-bird dinosaurs'], lat:21.4, lon:-89.5, wiki:'https://en.wikipedia.org/wiki/Chicxulub_crater'},
+  {id:'impact', year:-5e4, yl:['约 5 万年前','~50,000 yrs ago'], name:['巴林杰陨石坑','Barringer Meteor Crater'], impact:['约 1.2 km 宽','About 1.2 km wide'], lat:35.03, lon:-111.02, wiki:'https://en.wikipedia.org/wiki/Meteor_Crater'},
+  {id:'impact', year:1908, name:['通古斯大爆炸','Tunguska event'], impact:['约 2,000 km² 森林倒伏','About 2,000 km² of forest flattened'], lat:60.9, lon:101.9, wiki:'https://en.wikipedia.org/wiki/Tunguska_event'},
+  {id:'impact', year:2013, name:['车里雅宾斯克火流星','Chelyabinsk meteor'], impact:['约 1,500 人被碎玻璃划伤','About 1,500 hurt, mostly by glass'], lat:54.8, lon:61.1, wiki:'https://en.wikipedia.org/wiki/Chelyabinsk_meteor'},
+  {id:'seasons', year:-2500, yl:['约公元前 2500 年','~2500 BC'], name:['巨石阵','Stonehenge'], impact:['与夏至日出、冬至日落对齐','Aligned with solstice sunrise and sunset'], lat:51.18, lon:-1.83, wiki:'https://en.wikipedia.org/wiki/Stonehenge'},
+  {id:'seasons', year:-240, yl:['约公元前 240 年','~240 BC'], name:['埃拉托色尼量地球','Eratosthenes measures Earth'], impact:['用夏至的影子算出地球周长','Used solstice shadows to size the Earth'], lat:24.09, lon:32.9, wiki:'https://en.wikipedia.org/wiki/Eratosthenes'},
+  {id:'seasons', year:1276, name:['郭守敬登封观星台','Dengfeng observatory, Guo Shoujing'], impact:['测量日影定节气','Measured shadows to fix the solar terms'], lat:34.4, lon:113.14, wiki:'https://en.wikipedia.org/wiki/Gaocheng_Astronomical_Observatory'},
+  {id:'orbits', year:1543, name:['哥白尼日心说','Copernicus: Sun at the centre'], impact:['行星绕太阳转','Planets circle the Sun'], lat:54.36, lon:19.68, wiki:'https://en.wikipedia.org/wiki/Nicolaus_Copernicus'},
+  {id:'orbits', year:1610, name:['伽利略发现木卫','Galileo finds Jupiter’s moons'], impact:['证明不是万物都绕地球转','Proof not everything circles Earth'], lat:45.41, lon:11.88, wiki:'https://en.wikipedia.org/wiki/Galilean_moons'},
+  {id:'orbits', year:1781, name:['赫歇尔发现天王星','Herschel finds Uranus'], impact:['第一颗用望远镜发现的行星','First planet found by telescope'], lat:51.38, lon:-2.36, wiki:'https://en.wikipedia.org/wiki/Uranus'},
+  {id:'orbits', year:1846, name:['海王星被“算”出来','Neptune predicted by maths'], impact:['先计算，后观测','Calculated first, then seen'], lat:52.52, lon:13.4, wiki:'https://en.wikipedia.org/wiki/Discovery_of_Neptune'},
+].sort((a,b)=>b.year-a.year);
+const QUIZ = [
+  { q:['四季主要是因为什么？','What mainly causes the seasons?'], a:[['地轴倾斜','Earth’s tilt'],['离太阳远近','Distance from the Sun'],['月亮','The Moon']], why:['地球一月离太阳最近，北半球却是冬天。','Earth is closest to the Sun in January, during northern winter.'] },
+  { q:['哪颗行星绕太阳一圈最快？','Which planet has the shortest year?'], a:[['水星','Mercury'],['地球','Earth'],['木星','Jupiter']], why:['离太阳最近，约 88 天一圈。','Closest to the Sun: about 88 days.'] },
+  { q:['撞击坑通常比小行星大多少？','A crater is usually how much bigger than the asteroid?'], a:[['约 10–20 倍','About 10–20×'],['一样大','The same size'],['小一半','Half the size']], why:['冲击波挖开的岩石远多于小行星本身。','The shock wave digs out far more rock than the asteroid’s own size.'] },
+  { q:['夏至时北半球？','At the June solstice the northern hemisphere has'], a:[['白天最长','Its longest day'],['昼夜等长','Equal day and night'],['白天最短','Its shortest day']], why:['北半球最朝向太阳。','The north tilts most toward the Sun.'] },
+  { q:['行星和恒星在夜空怎么区分？','How can you tell a planet from a star?'], a:[['行星不太闪烁','Planets twinkle less'],['行星是红色','Planets are red'],['行星会消失','Planets vanish']], why:['行星是小圆面，光更稳。','Planets are tiny discs, so their light is steadier.'] },
+];
+const KIT = [['🔭 双筒望远镜','Binoculars'],['🔴 红光手电（保护夜视）','Red torch, keeps night vision'],['📱 星图 App','Sky map app'],['🧥 保暖外套','Warm jacket'],['🪑 折叠椅或垫子','Folding chair or mat'],['📓 观测笔记','Observing notebook'],['☕ 热饮','Hot drink'],['🦟 驱蚊液','Insect repellent']];
+
+/* ================= prefs + i18n ================= */
+const store={ get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}} };
+let LANG=store.get('s360.lang','both');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function t(pair){ const [zh,en]=Array.isArray(pair)?pair:[pair,pair];
+  if(LANG==='zh') return esc(zh); if(LANG==='en') return esc(en);
+  return zh===en?esc(zh):`${esc(zh)}<span class="en">${esc(en)}</span>`; }
+const tx=pair=>Array.isArray(pair)?(LANG==='en'?pair[1]:pair[0]):String(pair);
+const yearOf=e=>e.yl?t(e.yl):(e.year<0?(LANG==='en'?`${-e.year} BC`:`公元前 ${-e.year} 年`):String(e.year));
+function applyStatic(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>el.innerHTML=t(UI[el.dataset.i18n]));
+  document.querySelectorAll('#lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===LANG)));
+  document.documentElement.lang=LANG==='en'?'en':'zh'; document.title=LANG==='en'?'Space 360':'太空 360 · Space 360'; }
+document.getElementById('lang').addEventListener('click',e=>{ const l=e.target.closest('button')?.dataset.l; if(!l) return;
+  LANG=l; store.set('s360.lang',l); applyStatic(); rerender(); });
+
+/* ================= theme ================= */
+let THEME=store.get('s360.theme', matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+function applyTheme(){ document.documentElement.dataset.theme=THEME;
+  document.querySelector('meta[name=theme-color]').content=THEME==='dark'?'#121420':'#3a3f8f'; }
+document.getElementById('themeBtn').onclick=()=>{ THEME=THEME==='dark'?'light':'dark'; store.set('s360.theme',THEME); applyTheme(); };
+
+/* ================= Stage (one renderer) ================= */
+function hasWebGL(){ try{ const c=document.createElement('canvas'); return !!(c.getContext('webgl2')||c.getContext('webgl')); }catch{ return false; } }
+const GL=hasWebGL();
+const Stage={ r:null, ctl:null, cam:null, sim:null, host:null, t:0, playing:true, speed:1, p:{}, dur:30, onTick:null, visible:true, id:null,
+  init(){
+    this.r=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+    this.r.setPixelRatio(Math.min(devicePixelRatio,2)); this.r.outputColorSpace=THREE.SRGBColorSpace;
+    this.r.toneMapping=THREE.ACESFilmicToneMapping; this.r.localClippingEnabled=true;
+    this.cam=new THREE.PerspectiveCamera(50,4/3,0.1,6000);
+    this.ctl=new OrbitControls(this.cam,this.r.domElement); this.ctl.enableDamping=true; this.ctl.enablePan=false;
+    new ResizeObserver(()=>this.resize()).observe(document.body);
+    document.addEventListener('visibilitychange',()=>{ this.hidden=document.hidden; });
+    this.io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.target===this.host) this.visible=e.isIntersecting; }));
+    this.timer=new THREE.Timer(); this.timer.connect?.(document); this.r.setAnimationLoop(ts=>this.frame(ts));
+  },
+  mount(host,id,params={},opt={}){
+    if(!host) return false;
+    if(!GL){ host.insertAdjacentHTML('afterbegin',`<div class="nogl">${ITEMS[id]?ITEMS[id].emoji+' ':''}${t(UI.noGL)}</div>`); return false; }
+    if(!this.r) this.init(); this.unmount();
+    this.host=host; this.id=id; host.prepend(this.r.domElement); this.io.observe(host); this.visible=true;
+    this.sim=SIMS[id]({THREE}); this.p={level:ITEMS[id]?.scale.def??0, view:0, ...params};
+    this.dur=ITEMS[id]?.duration??1e9; this.loop=ITEMS[id]?.loop??this.sim.loop??false;
+    this.t=0; this.speed=1; this.playing=opt.autoplay??!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    Object.assign(this.ctl,{minDistance:5,maxDistance:900,maxPolarAngle:Math.PI*0.495},this.sim.controls||{});
+    this.ctl.enabled=opt.controls??true; this.home(); this.resize(); return true;
+  },
+  unmount(){ if(!this.sim) return; this.io.unobserve(this.host); disposeTree(this.sim.scene); this.sim.dispose?.();
+    this.sim=null; this.onTick=null; this.r.domElement.remove(); this.host=null; },
+  home(){ if(!this.sim) return; const c=this.sim.cam; this._yaw=null; this.cam.position.set(...c.pos); this.ctl.target.set(...c.target);
+    this.cam.fov=c.fov??50; this.cam.updateProjectionMatrix(); this.ctl.update(); },
+  zoom(f){ const d=this.cam.position.clone().sub(this.ctl.target).multiplyScalar(f);
+    d.setLength(THREE.MathUtils.clamp(d.length(),this.ctl.minDistance,this.ctl.maxDistance)); this.cam.position.copy(this.ctl.target).add(d); },
+  resize(){ if(!this.host||!this.r) return; const w=this.host.clientWidth||300, h=this.host.clientHeight||w*.75;
+    this.r.setSize(w,h,false); this.cam.aspect=w/h; this.cam.updateProjectionMatrix(); },
+  frame(ts){ this.timer.update(ts); const dt=Math.min(this.timer.getDelta(),0.1);
+    if(!this.sim||!this.visible||this.hidden) return;
+    if(this.playing){ this.t+=dt*this.speed; if(this.t>=this.dur){ if(this.loop) this.t-=this.dur; else { this.t=this.dur; this.playing=false; } } }
+    this.sim.update(this.t,this.p,this.cam);
+    if(this.sim.follow){ // camera rides along, keeping its offset; followYaw also turns the offset with the target's orbit
+      const off=this.cam.position.clone().sub(this.ctl.target), yaw=this.sim.followYaw;
+      if(yaw!=null){ off.applyAxisAngle(UP,yaw-(this._yaw??yaw)); this._yaw=yaw; }
+      this.ctl.target.copy(this.sim.follow); this.cam.position.copy(this.sim.follow).add(off); } else this._yaw=null;
+    this.ctl.update(); this.r.render(this.sim.scene,this.cam); this.onTick?.(this.t); this.perf(dt); },
+  perf(dt){ this._a=(this._a||0)+dt; this._n=(this._n||0)+1; if(this._a>2){ const fps=this._n/this._a; this._a=this._n=0;
+    if(fps<40&&this.r.getPixelRatio()>1) this.r.setPixelRatio(1); } },
+  fullscreen(){ const el=this.host; try{ const r=document.fullscreenElement?document.exitFullscreen():(el.requestFullscreen||el.webkitRequestFullscreen)?.call(el); r?.catch?.(()=>{}); }catch{} },
+};
+const UP=new THREE.Vector3(0,1,0);
+function disposeTree(o){ o.traverse(n=>{ n.geometry?.dispose(); [].concat(n.material||[]).forEach(m=>{ for(const k in m){ if(m[k]?.isTexture) m[k].dispose(); } m.dispose(); }); }); }
+
+/* ================= Audio (synth, muted by default) ================= */
+const Snd={ ctx:null, on:false,
+  toggle(){ if(!this.ctx){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return false; this.ctx=new A();
+      const n=this.ctx.createBuffer(1,this.ctx.sampleRate*2,this.ctx.sampleRate), d=n.getChannelData(0); let b=0;
+      for(let i=0;i<d.length;i++){ b=.985*b+.015*(Math.random()*2-1); d[i]=b*5; }
+      const s=this.ctx.createBufferSource(); s.buffer=n; s.loop=true;
+      this.f=this.ctx.createBiquadFilter(); this.f.type='lowpass'; this.f.frequency.value=300;
+      this.g=this.ctx.createGain(); this.g.gain.value=0; s.connect(this.f).connect(this.g).connect(this.ctx.destination); s.start(); }
+    this.on=!this.on; this.ctx.resume(); this.g.gain.setTargetAtTime(this.on?.2:0,this.ctx.currentTime,.2); return this.on; },
+  level(x){ if(this.f) this.f.frequency.setTargetAtTime(150+x*900,this.ctx.currentTime,.3); },
+  boom(){ if(!this.on) return; const c=this.ctx, o=c.createOscillator(), g=c.createGain(); o.frequency.setValueAtTime(70,c.currentTime);
+    o.frequency.exponentialRampToValueAtTime(25,c.currentTime+1.5); g.gain.setValueAtTime(.6,c.currentTime); g.gain.exponentialRampToValueAtTime(.001,c.currentTime+2);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime+2); },
+  stop(){ if(this.on) this.toggle(); } };
+
+// ==SIMS-START==
+/* ================= SIMS: pure three.js, every frame = f(t, params) ================= */
+function rng(seed=1){ return ()=>((seed=Math.imul(seed^(seed>>>15),1|seed)+0x6D2B79F5|0)>>>0)/4294967296; }
+function noise2(x,y){ const xi=Math.floor(x), yi=Math.floor(y), xf=x-xi, yf=y-yi;
+  const h=(a,b)=>{ const n=Math.sin(a*127.1+b*311.7)*43758.5453; return n-Math.floor(n); };
+  const s=v=>v*v*(3-2*v), u=s(xf), v=s(yf);
+  return (h(xi,yi)*(1-u)+h(xi+1,yi)*u)*(1-v)+(h(xi,yi+1)*(1-u)+h(xi+1,yi+1)*u)*v; }
+const fbm=(x,y,o=4)=>{ let a=0,f=1,w=.5; for(let i=0;i<o;i++){ a+=w*noise2(x*f,y*f); f*=2; w*=.5; } return a; };
+const smooth=(a,b,x)=>{ const k=Math.min(1,Math.max(0,(x-a)/(b-a))); return k*k*(3-2*k); };
+
+function starfield(n=3000,R=2500,seed=9){ const g=new THREE.BufferGeometry(), p=new Float32Array(n*3), r=rng(seed);
+  for(let i=0;i<n;i++){ const u=r()*2-1, a=r()*Math.PI*2, s=Math.sqrt(1-u*u); p.set([R*s*Math.cos(a),R*u,R*s*Math.sin(a)],i*3); }
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  return new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:.8})); }
+
+function glowSprite(color=0xffcc66, size=40){ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d');
+  const g=x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.25,'rgba(255,220,150,.6)'); g.addColorStop(1,'rgba(255,180,80,0)');
+  x.fillStyle=g; x.fillRect(0,0,128,128); const tex=new THREE.CanvasTexture(c);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+  s.scale.setScalar(size); return s; }
+
+function planetTexture(base, bands=0, seed=1){ const c=document.createElement('canvas'); c.width=256; c.height=128; const x=c.getContext('2d'), r=rng(seed);
+  const col=new THREE.Color(base);
+  for(let y=0;y<128;y++){ const k=bands? .85+.3*noise2(0,y/128*bands*2+seed) : 1; const cc=col.clone().multiplyScalar(k);
+    x.fillStyle=`rgb(${cc.r*255|0},${cc.g*255|0},${cc.b*255|0})`; x.fillRect(0,y,256,1); }
+  if(!bands) for(let i=0;i<300;i++){ x.fillStyle=`rgba(0,0,0,${r()*.15})`; x.beginPath(); x.arc(r()*256,r()*128,1+r()*5,0,7); x.fill(); }
+  const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace; return tex; }
+
+function earthTexture(){ const c=document.createElement('canvas'); c.width=512; c.height=256; const x=c.getContext('2d');
+  for(let py=0;py<256;py++) for(let px=0;px<512;px+=2){ const lon=px/512*8, lat=py/256*4, h=fbm(lon,lat,5);
+    const polar=Math.abs(py-128)/128; let col;
+    if(polar>.9) col='#eef3f7'; else if(h>.53) col=h>.62?'#8a7a4f':'#4f8a3c'; else col=h>.5?'#2f78b0':'#1d5a92';
+    x.fillStyle=col; x.fillRect(px,py,2,1); }
+  x.strokeStyle='rgba(255,80,60,.9)'; x.lineWidth=2; x.beginPath(); x.moveTo(0,256*45/180); x.lineTo(512,256*45/180); x.stroke(); // 45°N line
+  const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace; return tex; }
+
+/* deterministic GPU particles: positions computed in the shader from seed + time */
+function particles({ n=4000, size=4, color=0xffffff, opacity=.8, additive=false, motion, seed=5 }){
+  const g=new THREE.BufferGeometry(), s=new Float32Array(n*4), r=rng(seed); for(let i=0;i<n*4;i++) s[i]=r();
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3)); g.setAttribute('seed',new THREE.BufferAttribute(s,4));
+  const m=new THREE.ShaderMaterial({ transparent:true, depthWrite:false, blending:additive?THREE.AdditiveBlending:THREE.NormalBlending,
+    uniforms:{ uTime:{value:0}, uK:{value:1}, uSize:{value:size}, uColor:{value:new THREE.Color(color)}, uOp:{value:opacity} },
+    vertexShader:`attribute vec4 seed; uniform float uTime; uniform float uK; uniform float uSize; varying float vA;
+      ${motion}
+      void main(){ float a; vec3 p=move(seed,uTime,uK,a); vA=a; vec4 mv=modelViewMatrix*vec4(p,1.0);
+        gl_Position=projectionMatrix*mv; gl_PointSize=uSize*(300.0/max(-mv.z,1.0))*(0.6+seed.w); }`,
+    fragmentShader:`uniform vec3 uColor; uniform float uOp; varying float vA;
+      void main(){ float d=length(gl_PointCoord-0.5); if(d>0.5) discard; gl_FragColor=vec4(uColor,uOp*vA*smoothstep(0.5,0.0,d)); }` });
+  const pts=new THREE.Points(g,m); pts.frustumCulled=false;
+  pts.tick=(t,k)=>{ m.uniforms.uTime.value=t; m.uniforms.uK.value=k; }; return pts; }
+
+const SIMS = {};
+
+/* ---------- 1. Planet orbits ---------- */
+SIMS.orbits = () => {
+  const scene=new THREE.Scene(); scene.background=new THREE.Color(0x03040a); scene.add(starfield());
+  const sun=new THREE.Mesh(new THREE.SphereGeometry(6,48,24),new THREE.MeshBasicMaterial({color:0xffc24a})); scene.add(sun, glowSprite(0xffaa44,40));
+  scene.add(new THREE.PointLight(0xffffff,3,0,0), new THREE.AmbientLight(0x404660,.6));
+  // a(AU), period(days), radius(scene units), colour, bands
+  const P=[['Mercury',.39,88,.8,0x9c8f84,0],['Venus',.72,225,1.4,0xe3c58f,3],['Earth',1,365.25,1.5,0x3f7fd0,0],['Mars',1.52,687,1.1,0xc1572e,0],
+           ['Jupiter',5.2,4333,4,0xd2b48c,9],['Saturn',9.58,10759,3.4,0xe4cf8f,7],['Uranus',19.2,30687,2.4,0x9fdbe3,2],['Neptune',30.1,60190,2.3,0x4c6fe0,3]];
+  const dist=a=>14*Math.sqrt(a)+4;                                   // square-root compressed distance
+  const bodies=P.map(([name,a,per,rad,col,bands],i)=>{
+    const m=new THREE.Mesh(new THREE.SphereGeometry(rad,32,16),new THREE.MeshStandardMaterial({map:planetTexture(col,bands,i+1),roughness:.9}));
+    const ring=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(new THREE.EllipseCurve(0,0,dist(a),dist(a)).getPoints(160).map(p=>new THREE.Vector3(p.x,0,p.y))),
+      new THREE.LineBasicMaterial({color:0x8890b0,transparent:true,opacity:.35}));
+    scene.add(m,ring);
+    if(name==='Saturn'){ const rg=new THREE.Mesh(new THREE.RingGeometry(rad*1.4,rad*2.3,64),new THREE.MeshBasicMaterial({color:0xcbb88a,side:THREE.DoubleSide,transparent:true,opacity:.7}));
+      rg.rotation.x=-Math.PI/2+.45; m.add(rg); }
+    return { m, r:dist(a), per, phase:i*1.7 }; });
+  // asteroid belt between Mars and Jupiter, angular speed ∝ r^-1.5 (Kepler) — computed on the GPU
+  const belt=particles({ n:3000, size:1.2, color:0xb8b0a0, opacity:.9, seed:11, motion:`
+    vec3 move(vec4 s,float t,float k,out float a){ float au=2.2+1.1*s.x; float r=14.0*sqrt(au)+4.0;
+      float per=365.25*pow(au,1.5); float ang=s.y*6.2831+6.2831*t*k/per; a=1.0;
+      return vec3(cos(ang)*r,(s.z-0.5)*1.2,-sin(ang)*r); }` });
+  scene.add(belt);
+  let views=[{pos:[0,170,40],target:[0,0,0]},{pos:[0,26,175],target:[0,0,0]}];
+  const api={ scene, cam:views[0], controls:{minDistance:15,maxDistance:600,maxPolarAngle:Math.PI},
+    update(t,p){ const days=t*ITEMS.orbits.scale.values[p.level];
+      bodies.forEach(b=>{ const ang=b.phase+2*Math.PI*days/b.per; b.m.position.set(Math.cos(ang)*b.r,0,-Math.sin(ang)*b.r); b.m.rotation.y=days*.2; });
+      belt.tick(days,1); sun.rotation.y=t*.05; },
+    setView(v,stage){ api.cam=views[v]; stage.home(); },
+    readout(t,p){ const d=t*ITEMS.orbits.scale.values[p.level], y=d/365.25;
+      return LANG==='en'?`${y.toFixed(1)} Earth years have passed`:`已经过了 ${y.toFixed(1)} 个地球年`; } };
+  return api;
+};
+
+/* ---------- 2. Seasons ---------- */
+SIMS.seasons = () => {
+  const scene=new THREE.Scene(); scene.background=new THREE.Color(0x03040a); scene.add(starfield(2000,2500,4));
+  const sun=new THREE.Mesh(new THREE.SphereGeometry(10,48,24),new THREE.MeshBasicMaterial({color:0xffc24a})); scene.add(sun, glowSprite(0xffaa44,70));
+  scene.add(new THREE.PointLight(0xffffff,4,0,0), new THREE.AmbientLight(0x30364a,.35));
+  const R=80, orbit=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(new THREE.EllipseCurve(0,0,R,R).getPoints(160).map(p=>new THREE.Vector3(p.x,0,p.y))),
+    new THREE.LineBasicMaterial({color:0x8890b0,transparent:true,opacity:.4})); scene.add(orbit);
+  const tiltG=new THREE.Group(); scene.add(tiltG);                    // keeps the tilt direction fixed in space
+  const earth=new THREE.Mesh(new THREE.SphereGeometry(7,64,32),new THREE.MeshStandardMaterial({map:earthTexture(),roughness:.85})); tiltG.add(earth);
+  const axis=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,17,8),new THREE.MeshBasicMaterial({color:0xff5544})); tiltG.add(axis);
+  const views=[{pos:[0,90,150],target:[0,0,0]},{pos:[0,0,0],target:[0,0,0]}]; let view=0;
+  let lastT=0; const earthPos=t=>{ const ang=2*Math.PI*t/24+Math.PI; return new THREE.Vector3(Math.cos(ang)*R,0,-Math.sin(ang)*R); }; // t=0 → March equinox
+  const declination=(t,tilt)=>tilt*Math.sin(2*Math.PI*t/24);        // t=0 March equinox
+  const api={ scene, cam:views[0], controls:{minDistance:10,maxDistance:600,maxPolarAngle:Math.PI},
+    update(t,p,cam){ const tilt=ITEMS.seasons.scale.values[p.level]*Math.PI/180;
+      lastT=t; tiltG.position.copy(earthPos(t)); api.followYaw=2*Math.PI*t/24;
+      tiltG.rotation.x=-tilt;                                           // north pole always leans toward −z (fixed in space)
+      earth.rotation.y=t*6;                                             // daily spin (sped up)
+      api.follow = view===1 ? tiltG.position : null; },
+    setView(v,stage){ view=v; const e=tiltG.position.copy(earthPos(lastT));
+      const side=new THREE.Vector3(-e.z,0,e.x).setLength(28);   // look from the side, so day and night both show
+      api.cam = v===0?views[0]:{pos:[e.x+side.x,10,e.z+side.z],target:e.toArray()}; api.follow=v===1?e:null; stage.home(); },
+    readout(t,p){ const tilt=ITEMS.seasons.scale.values[p.level]*Math.PI/180, d=declination(t,tilt), lat=45*Math.PI/180;
+      const c=-Math.tan(lat)*Math.tan(d); const h=c>=1?0:c<=-1?24:24/Math.PI*Math.acos(c);
+      const hh=Math.floor(h), mm=Math.round((h-hh)*60);
+      return LANG==='en'?`Day length at 45°N: ${hh} h ${mm} min`:`北纬 45° 白天长度：${hh} 小时 ${mm} 分`; } };
+  return api;
+};
+
+/* ---------- 3. Asteroid impact ---------- */
+SIMS.impact = () => {
+  const scene=new THREE.Scene(); const top=new THREE.Color(0x6f8fb0), bot=new THREE.Color(0xd8e0e6);
+  const skyM=new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false, uniforms:{top:{value:top},bot:{value:bot},flash:{value:0}},
+    vertexShader:`varying float h; void main(){ h=normalize(position).y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader:`uniform vec3 top; uniform vec3 bot; uniform float flash; varying float h;
+      void main(){ vec3 c=mix(bot,top,smoothstep(-0.05,0.5,h)); gl_FragColor=vec4(mix(c,vec3(1.0,0.95,0.85),flash),1.0); }` });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(2000,24,12),skyM));
+  scene.fog=new THREE.Fog(0xd8e0e6,200,1100);
+  const hemi=new THREE.HemisphereLight(0xdfeaf5,0x4a5a3a,1.3), sunL=new THREE.DirectionalLight(0xffffff,2.2); sunL.position.set(80,120,40); scene.add(hemi,sunL);
+  const flashL=new THREE.PointLight(0xffeecc,0,0,0); flashL.position.set(0,20,0); scene.add(flashL);   // decay 0: intensity is a plain multiplier
+  // clipping plane for the cross-section view (keeps z < 0 when active)
+  const clip=new THREE.Plane(new THREE.Vector3(0,0,-1),1e6);
+  // terrain: patchwork fields, crater carved on the CPU when the radius changes
+  const size=700, seg=180, tg=new THREE.PlaneGeometry(size,size,seg,seg); tg.rotateX(-Math.PI/2);
+  const pos=tg.attributes.position, base=new Float32Array(pos.count), cols=[], c=new THREE.Color(), fields=[0x6f8f3a,0x8a9a45,0xa59a55,0x557a34];
+  for(let i=0;i<pos.count;i++){ const x=pos.getX(i), z=pos.getZ(i); base[i]=(fbm(x*.01,z*.01)-.5)*8; pos.setY(i,base[i]);
+    const cell=Math.floor(x/40)*7+Math.floor(z/40)*13; c.set(fields[Math.abs(cell)%4]).offsetHSL(0,0,(noise2(x*.2,z*.2)-.5)*.08); cols.push(c.r,c.g,c.b); }
+  tg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3)); const baseCol=Float32Array.from(cols); tg.computeVertexNormals();
+  const terrain=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true,clippingPlanes:[clip],side:THREE.DoubleSide})); scene.add(terrain);
+  const heightAt=(x,z)=>(fbm(x*.01,z*.01)-.5)*8;
+  // cross-section: a vertical "cut face" at z=0 whose top edge follows the ground (and the crater) — only in view 1.
+  // (Clipped solid boxes look hollow; a cut face is simpler and always reads correctly.)
+  const cutG=new THREE.PlaneGeometry(size,1,seg,1), cutTop=[];
+  for(let i=0;i<cutG.attributes.position.count;i++){ if(cutG.attributes.position.getY(i)>0) cutTop.push(i); else cutG.attributes.position.setY(i,-400); }
+  const cut=new THREE.Mesh(cutG,new THREE.ShaderMaterial({ side:THREE.DoubleSide,
+    vertexShader:`varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader:`varying vec3 vP; void main(){ float y=-vP.y+4.0*sin(vP.x*0.03);
+      vec3 c=y<10.0?vec3(0.48,0.36,0.24):y<30.0?vec3(0.62,0.50,0.35):y<70.0?vec3(0.45,0.45,0.47):vec3(0.30,0.30,0.35);
+      c*=0.9+0.1*fract(sin(dot(floor(vP.xy*0.5),vec2(12.9,78.2)))*43758.5); gl_FragColor=vec4(c,1.0); }` }));
+  cut.position.z=0.02; cut.visible=false; scene.add(cut);
+  // town: instanced houses with a per-house strength
+  const N=260, r=rng(21), body=new THREE.BoxGeometry(4,3,5).translate(0,1.5,0), roof=new THREE.ConeGeometry(3.6,2.2,4).rotateY(Math.PI/4).translate(0,4.1,0);
+  const mB=new THREE.InstancedMesh(body,new THREE.MeshLambertMaterial({color:0xffffff,clippingPlanes:[clip]}),N);
+  const mR=new THREE.InstancedMesh(roof,new THREE.MeshLambertMaterial({color:0xffffff,clippingPlanes:[clip]}),N);
+  const houses=[]; const o=new THREE.Object3D(); const wall=[0xf2efe6,0xe8dcc5,0xffffff,0xd9d2c3], roofC=[0xa8382c,0x7a4a32,0x55606a,0x9c5a2a];
+  for(let i=0;i<N;i++){ const a=r()*Math.PI*2, d=40+Math.pow(r(),.7)*260, x=Math.cos(a)*d, z=Math.sin(a)*d;
+    houses.push({x,z,y:heightAt(x,z),d,rot:r()*6,str:r(),tilt:(r()-.5)*.8});
+    mB.setColorAt(i,c.set(wall[i%4])); mR.setColorAt(i,c.set(roofC[(i*7)%4])); }
+  scene.add(mB,mR);
+  // trees
+  const NT=500, trunk=new THREE.CylinderGeometry(.2,.3,1.6,5).translate(0,.8,0), crown=new THREE.IcosahedronGeometry(1.4,0).translate(0,2.5,0);
+  const mT=new THREE.InstancedMesh(trunk,new THREE.MeshLambertMaterial({color:0x5b4030,clippingPlanes:[clip]}),NT);
+  const mC=new THREE.InstancedMesh(crown,new THREE.MeshLambertMaterial({color:0xffffff,clippingPlanes:[clip]}),NT); const trees=[];
+  for(let i=0;i<NT;i++){ const x=(r()-.5)*640, z=(r()-.5)*640; trees.push({x,z,y:heightAt(x,z),s:1+r()*1.5,d:Math.hypot(x,z),str:r()});
+    mC.setColorAt(i,c.setHSL(.27+r()*.06,.45,.25+r()*.12)); }
+  scene.add(mT,mC);
+  // asteroid + trail
+  const rock=new THREE.Mesh(new THREE.IcosahedronGeometry(3,1),new THREE.MeshStandardMaterial({color:0x5a5048,roughness:1,emissive:0xff6a00,emissiveIntensity:0}));
+  const trail=glowSprite(0xff8833,30); scene.add(rock,trail);
+  // shock wave shell and fireball
+  const shock=new THREE.Mesh(new THREE.SphereGeometry(1,48,24,0,Math.PI*2,0,Math.PI/2),
+    new THREE.MeshBasicMaterial({color:0xfff2dd,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide})); scene.add(shock);
+  const fire=glowSprite(0xffbb66,1); scene.add(fire);
+  // ejecta: ballistic arcs, launched at T0; dust: rising, spreading cloud
+  const T0=12;
+  const ejecta=particles({ n:2500, size:3, color:0x6b5a48, opacity:.9, seed:31, motion:`
+    vec3 move(vec4 s,float t,float k,out float a){ float tt=t-12.0; if(tt<0.0){ a=0.0; return vec3(0.0); }
+      float ang=s.x*6.2831; float v=(20.0+40.0*s.y)*k; float up=(25.0+35.0*s.z)*k;
+      float tf=min(tt, 2.0*up/9.8); float r=v*tf; float y=up*tf-4.9*tf*tf;
+      a=1.0-smoothstep(6.0,10.0,tt); return vec3(cos(ang)*r, max(y,0.0)+1.0, sin(ang)*r); }` });
+  const dust=particles({ n:2500, size:14, color:0xc2b8a6, opacity:.3, seed:41, motion:`
+    vec3 move(vec4 s,float t,float k,out float a){ float tt=t-12.5; if(tt<0.0){ a=0.0; return vec3(0.0); }
+      float g=1.0-exp(-tt*0.35); float ang=s.x*6.2831; float r=(10.0+90.0*s.y)*k*g; float y=(5.0+70.0*s.z*s.z)*k*g;
+      a=smoothstep(0.0,1.0,tt)*(1.0-smoothstep(4.0,8.0,tt)); return vec3(cos(ang)*r,y,sin(ang)*r); }` });
+  scene.add(ejecta,dust);
+  const K=[.25,.5,.8,1];            // visual scale per level (schematic)
+  const CR=[0,18,45,95];            // crater radius per level; 20 m is an airburst (no crater)
+  let lastCr=-1, lastLevel=-1;
+  // crater profile: bowl inside, raised rim just outside (k = how much rock colour to show)
+  function craterY(by,x,z,rad){ if(rad<=0) return [by,0]; const depth=rad*.35, d=Math.hypot(x,z)/rad;
+    if(d<1) return [by-depth*(1-d*d),1]; if(d<1.6) return [by+depth*.35*Math.exp(-((d-1.1)**2)/.04),.6*(1.6-d)/.6]; return [by,0]; }
+  function carve(rad){
+    for(let i=0;i<pos.count;i++){ const [y,k]=craterY(base[i],pos.getX(i),pos.getZ(i),rad);
+      pos.setY(i,y); const j=i*3; tg.attributes.color.array[j]=baseCol[j]*(1-k)+.38*k; tg.attributes.color.array[j+1]=baseCol[j+1]*(1-k)+.31*k; tg.attributes.color.array[j+2]=baseCol[j+2]*(1-k)+.25*k; }
+    pos.needsUpdate=true; tg.attributes.color.needsUpdate=true; tg.computeVertexNormals();
+    const cp=cutG.attributes.position; cutTop.forEach(i=>{ const x=cp.getX(i); cp.setY(i,craterY(heightAt(x,0),x,0,rad)[0]); }); cp.needsUpdate=true; }
+  const views=[{pos:[160,90,220],target:[0,10,0]},{pos:[30,40,250],target:[0,-20,0]}];
+  let boomed=false;
+  const api={ scene, cam:views[0], controls:{minDistance:30,maxDistance:800},
+    update(t,p){ const L=p.level, k=K[L];
+      // approach: from high in the sky to ground zero at T0 (airburst for the smallest)
+      const burstH=L===0?60:0, a=smooth(0,T0,t), start=new THREE.Vector3(-700,600,-300), end=new THREE.Vector3(0,burstH,0);
+      rock.visible=trail.visible=t<T0; rock.position.lerpVectors(start,end,Math.pow(a,1.6)); rock.scale.setScalar(.6+k*2.2);
+      rock.material.emissiveIntensity=smooth(3,8,t)*1.5; trail.position.copy(rock.position); trail.scale.setScalar(10+60*smooth(3,11,t)*k);
+      trail.material.opacity=smooth(3,6,t);
+      // flash, fireball, shock wave
+      const tt=t-T0, fl=tt>=0?Math.exp(-tt*1.8):0; skyM.uniforms.flash.value=fl*.85*k; flashL.intensity=fl*8*k;
+      fire.position.set(0,burstH+5,0); fire.scale.setScalar(tt>=0?(20+180*k)*smooth(0,.6,tt)*(1-smooth(2,6,tt)):0.001);
+      const sr=tt>=0?tt*(25+70*k):0.001; shock.scale.setScalar(Math.max(sr,.001)); shock.position.y=burstH*.0;
+      shock.material.opacity=tt>=0?.35*(1-smooth(0,5,tt)):0;
+      if(t>=T0 && !boomed){ boomed=true; Snd.boom(); } if(t<T0) boomed=false;
+      // crater grows quickly after impact (CPU carve only when the radius changes by a step)
+      const cr=CR[L]*Math.round(smooth(T0,T0+5,t)*40)/40;   // 40 steps: few CPU carves
+      if(cr!==lastCr||L!==lastLevel){ carve(cr); lastCr=cr; lastLevel=L; }
+      // houses: fail when the shock front passes and pressure beats their strength
+      const damageR=[60,120,220,400][L];
+      houses.forEach((h,i)=>{ const hit=tt>=0 && h.d<sr; const pressure=1-h.d/damageR; const fails=hit && pressure>h.str*.9;
+        const inCrater=h.d<CR[L]*smooth(T0,T0+5,t)*1.1; const ft=fails?smooth(0,1.2,tt-h.d/(25+70*k)):0;
+        o.position.set(h.x, inCrater?-200:h.y-ft*1.2, h.z); o.rotation.set(h.tilt*ft,h.rot,h.tilt*ft*.6); o.scale.set(1,1-.7*ft,1); o.updateMatrix();
+        mB.setMatrixAt(i,o.matrix); mR.setMatrixAt(i,o.matrix); });
+      mB.instanceMatrix.needsUpdate=mR.instanceMatrix.needsUpdate=true;
+      trees.forEach((tr,i)=>{ const hit=tt>=0 && tr.d<sr && (1-tr.d/(damageR*1.3))>tr.str*.8; const ft=hit?smooth(0,.8,tt-tr.d/(25+70*k)):0;
+        const away=Math.atan2(tr.z,tr.x); const inCrater=tr.d<CR[L]*smooth(T0,T0+5,t)*1.2;
+        o.position.set(tr.x,inCrater?-200:tr.y,tr.z); o.rotation.set(0,0,0); o.rotateY(-away); o.rotateZ(-ft*1.45); o.scale.setScalar(tr.s); o.updateMatrix();
+        mT.setMatrixAt(i,o.matrix); mC.setMatrixAt(i,o.matrix); });
+      mT.instanceMatrix.needsUpdate=mC.instanceMatrix.needsUpdate=true;
+      ejecta.tick(t,k); dust.tick(t,k); ejecta.visible=dust.visible=L>0; },
+    setView(v,stage){ cut.visible=v===1; clip.constant=v===1?0:1e6; api.cam=views[v]; stage.home(); },
+    readout(t,p){ const L=p.level; if(t<T0) return ''; const km=[0,1.5,15,150][L];
+      return L===0?(LANG==='en'?'Airburst: no crater, but the blast breaks windows for kilometres':'空中爆炸：没有坑，但冲击波震碎几公里内的窗户')
+        :(LANG==='en'?`Crater about ${km} km wide`:`撞击坑约 ${km} 公里宽`); } };
+  return api;
+};
+
+/* ---------- globe for the map page ---------- */
+SIMS.__globe = () => {
+  const scene=new THREE.Scene(); scene.background=new THREE.Color(0x05060d); scene.add(starfield(1500,2000,2));
+  const R=50, globe=new THREE.Mesh(new THREE.SphereGeometry(R,64,32),new THREE.MeshStandardMaterial({map:earthTexture(),roughness:.9}));
+  const grid=new THREE.Mesh(new THREE.SphereGeometry(R*1.002,24,12),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.07}));
+  scene.add(globe,grid,new THREE.AmbientLight(0xffffff,1.6)); const dl=new THREE.DirectionalLight(0xffffff,1.2); dl.position.set(50,30,80); scene.add(dl);
+  const ll=(lat,lon,r=R)=>{ const ph=(90-lat)*Math.PI/180, th=(lon+180)*Math.PI/180;
+    return new THREE.Vector3(-r*Math.sin(ph)*Math.cos(th), r*Math.cos(ph), r*Math.sin(ph)*Math.sin(th)); };
+  const dots=new THREE.Group(); globe.add(dots); grid.visible=true;
+  EVENTS.forEach((e,i)=>{ const d=new THREE.Mesh(new THREE.SphereGeometry(1.3,12,8),new THREE.MeshBasicMaterial({color:CATS[ITEMS[e.id].cat].color}));
+    d.position.copy(ll(e.lat,e.lon,R+.6)); d.userData.i=i; dots.add(d); });
+  let spin=true, rotY=0, focus=null;
+  const api={ scene, cam:{pos:[0,30,150],target:[0,0,0]}, controls:{minDistance:70,maxDistance:400,maxPolarAngle:Math.PI}, loop:true,
+    update(t){ if(spin) rotY=t*.08; if(focus!=null){ rotY+= (focus-rotY)*.08; } globe.rotation.y=rotY; grid.rotation.y=rotY;
+      dots.children.forEach(d=>d.scale.setScalar(d.userData.hl?1.8+.4*Math.sin(t*6):1)); },
+    stopSpin(){ spin=false; },
+    filter(cat){ dots.children.forEach(d=>d.visible=!cat||ITEMS[EVENTS[d.userData.i].id].cat===cat); },
+    pick(ndc,cam){ const rc=new THREE.Raycaster(); rc.setFromCamera(ndc,cam); const h=rc.intersectObjects(dots.children.filter(d=>d.visible))[0];
+      return h?h.object.userData.i:null; },
+    focusOn(i){ spin=false; const e=EVENTS[i]; dots.children.forEach(d=>d.userData.hl=d.userData.i===i);
+      // rotate so the event's longitude faces the camera at +z
+      let target=-(e.lon+90)*Math.PI/180; while(target-rotY>Math.PI) target-=2*Math.PI; while(rotY-target>Math.PI) target+=2*Math.PI; focus=target; } };
+  return api;
+};
+// ==SIMS-END==
+
+/* ================= router + pages ================= */
+const TABS=[['home','🏠'],['all','🧭'],['map','🌍'],['history','📜'],['practice','🔭']];
+let lastPage='home', state={ hero:'orbits', mapCat:null, histCat:null, q:'', quiz:0, picked:null, mapFocus:null };
+function parseHash(){ const h=location.hash.replace(/^#\/?/,'').replace(/^d\//,'d-')||'home';   // old #/d/x links still work
+  const m=h.match(/^d-([\w]+)$/); return m?['d',m[1]]:[h,null]; }
+function route(){ const [page,arg]=parseHash();
+  if(page==='d'&&ITEMS[arg]){ if(document.getElementById('view').dataset.page!==lastPage) renderPage(lastPage); openSheet(arg); return; }
+  closeSheet(); lastPage=PAGES[page]?page:'home'; renderPage(lastPage); }
+function rerender(){ const [page,id]=parseHash(); if(page==='d'&&ITEMS[id]){ renderPage(lastPage,true); openSheet(id); } else renderPage(lastPage); }
+function renderPage(p,noMount){ const v=document.getElementById('view'); v.dataset.page=p; v.innerHTML=PAGES[p]();
+  document.getElementById('tabbar').innerHTML=TABS.map(([k,i])=>`<a href="#${k}" class="${k===p?'on':''}"${k===p?' aria-current="page"':''}><span>${i}</span>${t(UI[k])}</a>`).join('');
+  if(!noMount) PAGES[p].after?.(v); window.scrollTo(0,0); }
+let depth=0; addEventListener('hashchange',()=>{ depth++; route(); });
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&!document.getElementById('sheet').hidden) back(); });
+function back(){ if(depth>0){ depth-=2; history.back(); } else location.hash='#'+lastPage; }  // deep link: no history to go back to
+
+const card=(id)=>{ const it=ITEMS[id]; return `<a class="card stripe" style="--c:${CATS[it.cat].color};text-decoration:none;color:inherit" href="#d-${id}">
+  <b>${it.emoji} ${t(it.name)}</b><div class="note">${t(it.hook)}</div></a>`; };
+const evCard=(e,btns=true)=>`<div class="card" style="--c:${CATS[ITEMS[e.id].cat].color}"><span class="yr">${yearOf(e)}</span><b>${ITEMS[e.id].emoji} ${t(e.name)}</b>
+  <div>${t(e.impact)}</div>${btns?`<div class="row"><a class="chip" href="${esc(e.wiki)}" target="_blank" rel="noopener">${t(UI.details)}</a>
+  <a class="chip" href="#d-${e.id}">${t(UI.sim)}</a><button class="chip" data-map="${EVENTS.indexOf(e)}">${t(UI.onMap)}</button></div>`:''}</div>`;
+
+const PAGES={
+  home(){ const it=ITEMS[state.hero]; return `
+    <div class="stage" id="hero"></div>
+    <div class="herobar"><div><b>${it.emoji} ${t(it.name)}</b><div class="note">${t(UI.hint)}</div></div><a class="btn" href="#d-${state.hero}">${t(UI.enter)}</a></div>
+    <div class="chips" id="heroChips" style="margin-top:10px">${Object.keys(ITEMS).map(id=>`<button class="chip ${id===state.hero?'on':''}" data-h="${id}">${ITEMS[id].emoji} ${t(ITEMS[id].name)}</button>`).join('')}</div>
+    <p>${t(UI.intro)}</p>
+    ${Object.entries(CATS).map(([c,cat])=>`<h2><span style="color:${cat.color}">●</span> ${t(cat.name)}</h2>
+      <div class="grid">${Object.keys(ITEMS).filter(id=>ITEMS[id].cat===c).map(card).join('')}</div>`).join('')}
+    <h2>${t(UI.recent)}</h2><div class="grid">${EVENTS.filter(e=>e.year>1900).map(e=>evCard(e,false)).join('')}</div>
+    <p class="note">${t(UI.illus)}</p>`; },
+  all(){ const q=state.q.toLowerCase(); return `<h1>${t(UI.all)}</h1>
+    <input id="q" type="search" placeholder="${esc(tx(UI.search))}" value="${esc(state.q)}" style="width:100%;padding:10px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit">
+    <div class="grid" style="margin-top:12px">${Object.keys(ITEMS).filter(id=>!q||(ITEMS[id].name.join(' ')+ITEMS[id].hook.join(' ')).toLowerCase().includes(q)).map(card).join('')}</div>`; },
+  map(){ const list=EVENTS.filter(e=>!state.mapCat||ITEMS[e.id].cat===state.mapCat); return `<h1>${t(UI.map)}</h1>
+    <div class="chips" id="mapChips"><button class="chip ${!state.mapCat?'on':''}" data-c="">${t(UI.allCat)}</button>${Object.entries(CATS).map(([c,cat])=>`<button class="chip ${state.mapCat===c?'on':''}" data-c="${c}">${t(cat.name)}</button>`).join('')}</div>
+    <div class="stage" id="globe"><div class="evcard" id="evBox"></div></div><p class="note">${t(UI.mapHint)}</p>
+    <div class="grid">${list.map(e=>`<button class="card" data-ev="${EVENTS.indexOf(e)}" style="border-left:4px solid ${CATS[ITEMS[e.id].cat].color}"><span class="yr">${yearOf(e)}</span><b>${ITEMS[e.id].emoji} ${t(e.name)}</b><div class="note">${t(e.impact)}</div></button>`).join('')}</div>`; },
+  history(){ const eras=[[1900,1e9,['1900 年至今','1900 to now']],[1500,1900,['1500–1899','1500–1899']],[-1e4,1500,['古代','Ancient times']],[-1e12,-1e4,['地质年代','Deep time']]];
+    const list=EVENTS.filter(e=>!state.histCat||ITEMS[e.id].cat===state.histCat); return `<h1>${t(UI.history)}</h1>
+    <div class="chips" id="histChips"><button class="chip ${!state.histCat?'on':''}" data-c="">${t(UI.allCat)}</button>${Object.entries(CATS).map(([c,cat])=>`<button class="chip ${state.histCat===c?'on':''}" data-c="${c}">${t(cat.name)}</button>`).join('')}</div>
+    ${eras.map(([a,b,l])=>{ const es=list.filter(e=>e.year>=a&&e.year<b); return es.length?`<h3>${t(l)}</h3><div class="tl">${es.map(e=>evCard(e)).join('')}</div>`:''; }).join('')}`; },
+  practice(){ const done=store.get('s360.kit',[]); const qz=QUIZ[state.quiz%QUIZ.length];
+    const order=[0,1,2].map(i=>(i+state.quiz)%3); return `<h1>${t(UI.practice)}</h1>
+    <div class="box"><b>${t(['今晚就能做','Try tonight'])}</b><div>${t(['找一个远离路灯的地方，让眼睛适应黑暗 20 分钟。','Find a spot away from street lights and let your eyes adjust for 20 minutes.'])}</div></div>
+    <h2>${t(UI.checklist)} <span class="note" id="kitN">${done.length} / ${KIT.length}</span></h2>
+    <div id="kit">${KIT.map((k,i)=>`<label class="chk"><input type="checkbox" data-k="${i}" ${done.includes(i)?'checked':''}><span>${t(k)}</span></label>`).join('')}</div>
+    <h2>${t(UI.quiz)}</h2><div class="card quiz" id="quiz"><p class="note">${state.quiz%QUIZ.length+1} / ${QUIZ.length}</p><h3>${t(qz.q)}</h3>
+      ${order.map(i=>`<button class="chip ${state.picked==null?'':i===0?'ok':state.picked===i?'no':''}" data-a="${i}" ${state.picked!=null?'disabled':''}>${t(qz.a[i])}</button>`).join('')}
+      ${state.picked!=null?`<p>${t(qz.why)}</p><button class="btn" id="nextQ">${t(UI.next)}</button>`:''}</div>`; },
+};
+PAGES.home.after=v=>{ Stage.mount(v.querySelector('#hero'),state.hero,{},{controls:true});
+  v.querySelector('#heroChips').onclick=e=>{ const id=e.target.closest('[data-h]')?.dataset.h; if(!id) return; state.hero=id; renderPage('home'); }; };
+PAGES.all.after=v=>{ const q=v.querySelector('#q'); q.oninput=()=>{ state.q=q.value; renderPage('all'); const n=document.getElementById('q'); n.focus(); n.setSelectionRange(n.value.length,n.value.length); }; };
+PAGES.map.after=v=>{ const ok=Stage.mount(v.querySelector('#globe'),'__globe',{},{controls:true});
+  v.querySelector('#mapChips').onclick=e=>{ const b=e.target.closest('[data-c]'); if(!b) return; state.mapCat=b.dataset.c||null; renderPage('map'); };
+  const show=i=>{ const e=EVENTS[i]; v.querySelector('#evBox').innerHTML=evCard(e); if(Stage.sim?.focusOn){ Stage.sim.focusOn(i); Stage.home(); } };
+  v.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{ show(+b.dataset.ev); v.querySelector('#globe').scrollIntoView?.({behavior:'smooth',block:'center'}); });
+  if(!ok) return; Stage.sim.filter(state.mapCat);
+  const el=Stage.r.domElement; let down=null;
+  el.onpointerdown=e=>{ down=[e.clientX,e.clientY]; Stage.sim.stopSpin(); };
+  el.onpointerup=e=>{ if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5) return; const r=el.getBoundingClientRect();
+    const i=Stage.sim.pick(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),Stage.cam); if(i!=null) show(i); };
+  if(state.mapFocus!=null){ show(state.mapFocus); state.mapFocus=null; } };
+PAGES.history.after=v=>{ v.querySelector('#histChips').onclick=e=>{ const b=e.target.closest('[data-c]'); if(!b) return; state.histCat=b.dataset.c||null; renderPage('history'); }; };
+PAGES.practice.after=v=>{ v.querySelector('#kit').onchange=()=>{ const d=[...v.querySelectorAll('#kit input:checked')].map(i=>+i.dataset.k); store.set('s360.kit',d); v.querySelector('#kitN').textContent=`${d.length} / ${KIT.length}`; };
+  v.querySelector('#quiz').onclick=e=>{ const a=e.target.closest('[data-a]'); if(a){ state.picked=+a.dataset.a; renderPage('practice'); return; }
+    if(e.target.id==='nextQ'){ state.quiz++; state.picked=null; renderPage('practice'); } }; };
+document.addEventListener('click',e=>{ const m=e.target.closest('[data-map]'); if(!m) return; state.mapFocus=+m.dataset.map; if(location.hash==='#map') renderPage('map'); else location.hash='#map'; });
+
+/* ================= sheet ================= */
+const TABBODY={
+  learn(it){ return `<p>${t(it.learn.intro)}</p><h3>${t(UI.how)}</h3><ol>${it.learn.steps.map(s=>`<li>${t(s)}</li>`).join('')}</ol>
+    <h3>${t(UI.signs)}</h3><ul>${it.learn.signs.map(s=>`<li>${t(s)}</li>`).join('')}</ul>
+    <h3>${t(UI.scaleT)}</h3><table>${it.scale.table.map(([a,zh,en])=>`<tr><th>${esc(a)}</th><td>${t([zh,en])}</td></tr>`).join('')}</table>
+    <h3>${t(UI.facts)}</h3><div class="row">${it.learn.facts.map(f=>`<span class="chip">${t(f)}</span>`).join('')}</div>
+    <p><a class="chip" href="${esc(LANG==='en'?it.wiki[1]:it.wiki[0])}" target="_blank" rel="noopener">${t(UI.wiki)}</a></p>`; },
+  prep(it){ return ['before','during','after'].map(k=>`<div class="card phase ${k}"><b>${t(UI[k])}</b><ul>${it.prep[k].map(s=>`<li>${t(s)}</li>`).join('')}</ul></div>`).join('')
+    +`<p class="note">${t(['动手前注意安全，晚上外出请结伴。','Stay safe: go out at night with someone else.'])}</p>`; },
+  records(it,id){ const es=EVENTS.filter(e=>e.id===id); return `<div class="grid">${es.map(e=>evCard(e)).join('')}</div>`; },
+  compare(it){ return `<p>${t(['把上面的模拟和真实照片、影像对照着看。','Compare the simulation with real photos and video.'])}</p>
+    <p><a class="btn" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(it.yt)}">${t(UI.video)}</a></p>
+    <h3>${t(UI.photos)}</h3><div class="photos" id="photos"><p class="note">${t(UI.loading)}</p></div>
+    <div class="box"><b>${t(UI.whatIllus)}</b><div>${t(it.illus)}</div></div>`; },
+};
+TABBODY.compare.after=async(it,s)=>{ const box=s.querySelector('#photos'); try{
+    const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=6'+
+      '&gsrsearch='+encodeURIComponent(it.commons+' filetype:bitmap')+'&prop=imageinfo&iiprop=url&iiurlwidth=320';
+    const j=await (await fetch(u)).json(); const ps=Object.values(j.query?.pages||{}).filter(p=>p.imageinfo?.[0]?.thumburl);
+    if(!box.isConnected) return;
+    box.innerHTML=ps.length?ps.map(p=>`<a href="${esc(p.imageinfo[0].descriptionurl)}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="${esc(p.imageinfo[0].thumburl)}">${esc(p.title.replace(/^File:|\.\w+$/g,''))}</a>`).join(''):`<p class="note">${t(UI.nophoto)}</p>`;
+  }catch{ if(box.isConnected) box.innerHTML=`<p class="note">${t(UI.nophoto)}</p><a class="chip" target="_blank" rel="noopener" href="https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search=${encodeURIComponent(it.commons)}">${t(['在维基共享资源看照片 ›','See photos on Wikimedia Commons ›'])}</a>`; } };
+
+let sheetTab='learn';
+function openSheet(id){ const it=ITEMS[id], s=document.getElementById('sheet'); const reopen=!s.hidden&&s.dataset.id===id;
+  const keep=reopen?{t:Stage.t,p:{...Stage.p},playing:Stage.playing}:null; if(!reopen) sheetTab='learn';
+  s.hidden=false; s.dataset.id=id; document.body.style.overflow='hidden';
+  s.innerHTML=`<header><button class="icon" id="bk" aria-label="${esc(tx(UI.back))}">‹</button>
+    <h2 style="margin:0;font-size:18px;flex:1">${it.emoji} ${t(it.name)}</h2><button class="icon" id="snd" aria-label="${esc(tx(['声音','Sound']))}">${Snd.on?'🔊':'🔇'}</button></header>
+    <div class="inner"><div class="stage" id="sst"><div class="tools">
+      <button data-z=".8" aria-label="${esc(tx(['放大','Zoom in']))}">＋</button><button data-z="1.25" aria-label="${esc(tx(['缩小','Zoom out']))}">－</button>
+      <button id="rst" aria-label="${esc(tx(['还原视角','Reset view']))}">⟲</button><button id="fs" aria-label="${esc(tx(['全屏','Full screen']))}">⛶</button></div></div>
+    <div class="player"><button class="icon" id="pp" aria-label="${esc(tx(['播放或暂停','Play or pause']))}">⏸</button><button class="icon" id="rp" aria-label="${esc(tx(['重播','Replay']))}">↻</button>
+      <div class="track"><input type="range" id="sl" min="0" max="${it.duration}" step="0.01" value="0" aria-label="${esc(tx(['进度','Progress']))}">
+      ${it.marks.map(m=>`<i title="${esc(tx(m.l))}" style="left:${m.t/it.duration*100}%"></i>`).join('')}</div>
+      <button class="chip" id="sp">1×</button></div>
+    <div class="cap" id="cap"></div><div class="note" id="ro"></div>
+    ${it.views?`<div class="seg wide" id="vw" role="group">${it.views.map((v,i)=>`<button data-v="${i}" aria-pressed="${i===(keep?.p.view||0)}">${t(v)}</button>`).join('')}</div>`:''}
+    <div class="levels" id="lv"><span class="note">${t(it.scale.label)}</span>${it.scale.levels.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===(keep?keep.p.level:it.scale.def)}">${esc(l)}</button>`).join('')}</div>
+    <div class="tabs" role="tablist">${['learn','prep','records','compare'].map(k=>`<button role="tab" data-tab="${k}" aria-selected="${k===sheetTab}">${t(UI[k])}</button>`).join('')}</div>
+    <div id="tabbody"></div></div>`;
+  const $=q=>s.querySelector(q);
+  const ok=Stage.mount($('#sst'),id,keep?keep.p:{},{});
+  if(ok&&keep){ Stage.t=keep.t; Stage.playing=keep.playing; Stage.sim.setView?.(keep.p.view,Stage); }
+  $('#bk').onclick=back;
+  s.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>Stage.zoom(+b.dataset.z));
+  $('#rst').onclick=()=>Stage.home(); $('#fs').onclick=()=>Stage.fullscreen();
+  $('#pp').onclick=()=>{ if(Stage.t>=Stage.dur) Stage.t=0; Stage.playing=!Stage.playing; };
+  $('#rp').onclick=()=>{ Stage.t=0; Stage.playing=true; };
+  $('#sl').oninput=e=>{ Stage.t=+e.target.value; Stage.playing=false; };
+  $('#sp').onclick=e=>{ const S=[1,2,.5]; Stage.speed=S[(S.indexOf(Stage.speed)+1)%S.length]; e.target.textContent=Stage.speed+'×'; };
+  $('#lv').onclick=e=>{ const b=e.target.closest('[data-i]'); if(!b) return; Stage.p.level=+b.dataset.i; Snd.level(+b.dataset.i/(it.scale.levels.length-1));
+    $('#lv').querySelectorAll('[data-i]').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); };
+  $('#vw')?.addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(!b||!Stage.sim) return; Stage.p.view=+b.dataset.v; Stage.sim.setView?.(+b.dataset.v,Stage);
+    $('#vw').querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); });
+  $('#snd').onclick=e=>{ e.currentTarget.textContent=Snd.toggle()?'🔊':'🔇'; };
+  let lastCap=null;
+  Stage.onTick=tt=>{ $('#sl').value=tt; $('#pp').textContent=Stage.playing?'⏸':'▶';
+    const m=[...it.marks].reverse().find(m=>tt>=m.t); if(m!==lastCap){ lastCap=m; $('#cap').innerHTML=m?t(m.l):''; }
+    $('#ro').textContent=Stage.sim?.readout?.(tt,Stage.p)||''; };
+  const tabs=s.querySelector('.tabs'); const showTab=k=>{ sheetTab=k; tabs.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===k)));
+    $('#tabbody').innerHTML=TABBODY[k](it,id); TABBODY[k].after?.(it,s); };
+  tabs.onclick=e=>{ const k=e.target.closest('[data-tab]')?.dataset.tab; if(k) showTab(k); }; showTab(sheetTab); }
+function closeSheet(){ const s=document.getElementById('sheet'); if(s.hidden) return; s.hidden=true; s.innerHTML=''; delete s.dataset.id;
+  document.body.style.overflow=''; Stage.unmount(); Snd.stop(); }
+
+applyStatic(); applyTheme(); route();
+</script>
+</body>
+</html>
