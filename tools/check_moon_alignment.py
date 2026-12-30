@@ -16,7 +16,7 @@ A = os.path.join(ROOT, 'assets')
 LANDMARKS = [  # name, lat, lon, inner radius deg, ring radius deg, kind
     ('Tycho crater', -43.31, -11.36, 0.5, 1.6, 'bowl'),
     ('Copernicus crater', 9.62, -20.08, 0.5, 1.6, 'bowl'),
-    ('Mare Crisium', 17.0, 59.1, 3.0, 7.5, 'mare'),
+    ('Mare Crisium', 17.0, 59.1, 4.0, 14.0, 'mare'),
 ]
 
 
@@ -52,8 +52,8 @@ def main():
             elif ok: res['maps']['Lunar/ldem_16_uint.tif']['note'] = 'landmarks match only with a 180 degree shift'
     for p in colors:
         im = np.array(Image.open(os.path.join(A, p)).convert('L'))
-        c, ring = sample(im, 17.0, 59.1, 3.0, 7.5)
-        c2, ring2 = sample(im, 17.0, 59.1, 3.0, 7.5, 180.0)
+        c, ring = sample(im, 17.0, 59.1, 4.0, 14.0)
+        c2, ring2 = sample(im, 17.0, 59.1, 4.0, 14.0, 180.0)
         res['maps'][p] = {'aligned': ring - c > 12, 'crisium_inside': round(c, 1), 'crisium_ring': round(ring, 1),
                           'shifted_180_would_pass': ring2 - c2 > 12}
     res['all_aligned'] = bool(res['maps']) and all(v['aligned'] for v in res['maps'].values())

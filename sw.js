@@ -1,6 +1,6 @@
 // Space 360 service worker: lets the installed app open with no internet.
 // The page is checked online first so updates arrive; three.js comes from the cache.
-const VERSION = 's360-2026-12-30a';
+const VERSION = 's360-2026-12-30-sim1';
 const CORE = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png'];
 const LIBS = ['https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js',
@@ -38,6 +38,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== self.location.origin) return; // videos, NASA pages: always online
+  // big texture files stream from the network and are not kept; small 2K maps and the asset lists are kept for offline use
+  if (url.pathname.includes('/assets/') && !/\/2k_|lroc_color_2k|\.json$/.test(url.pathname)) return;
   // The app's own files: network first (4 s), then the saved copy.
   e.respondWith((async () => {
     const c = await caches.open(VERSION);

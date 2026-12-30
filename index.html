@@ -32,6 +32,23 @@ h1{font-size:26px;margin:4px 0 10px;line-height:1.15}h2{font-size:19px;margin:20
 .seg button[aria-pressed=true]{background:var(--brand);color:#fff;font-weight:700}
 [data-theme=dark] .seg button[aria-pressed=true]{color:#121420}
 .pwa{display:flex;gap:12px;align-items:center;margin:12px 0}.pwa img{width:48px;height:48px;border-radius:12px;flex:none}.pwa .note{margin:2px 0 0}.pwa ol{margin:6px 0 0;padding-left:20px}
+.stage.tall{aspect-ratio:3/4;max-height:78vh}@media (min-width:760px){.stage.tall{aspect-ratio:16/10}}
+.stage.portrait{aspect-ratio:9/16!important;max-height:86vh;width:auto;margin:0 auto}
+.mtags{position:absolute;left:8px;bottom:8px;z-index:3;font-size:11px;color:#cfd3ea;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:99px;pointer-events:none}
+.mhud{position:absolute;left:8px;top:8px;right:56px;z-index:3;color:#fff;background:rgba(5,8,20,.62);padding:6px 10px;border-radius:10px;font-size:14px;pointer-events:none}
+.mhud .ok{color:#7cf0b0}.mhud .warn{color:#ffd27a}.mhud .bad{color:#ff8a7a}
+.mcap{position:absolute;left:0;right:0;bottom:34px;z-index:4;text-align:center;color:#fff;font-weight:700;font-size:18px;text-shadow:0 1px 4px #000;padding:0 14px}.mcap .en{display:block;font-weight:400;font-size:15px}
+.mctl{margin:10px 0}.mctl p{margin:4px 0 8px}.mctl .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.mctl .btn.fire{padding:16px 22px;font-size:17px;touch-action:none;user-select:none;-webkit-user-select:none}.mctl .btn.fire.down,.dpad button.down{filter:brightness(1.35);transform:scale(.97)}
+.dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);gap:4px}
+.dpad button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}
+.dpad [data-hold=up]{grid-column:2}.dpad [data-hold=left]{grid-column:1;grid-row:2}.dpad [data-hold=down]{grid-column:2;grid-row:2}.dpad [data-hold=right]{grid-column:3;grid-row:2}
+.prog{height:8px;background:var(--chip);border-radius:99px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--brand)}
+.mres{border-collapse:collapse;margin:6px 0}.mres td,.mres th{padding:4px 10px;border-bottom:1px solid var(--line);text-align:left}
+.mfade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .4s;z-index:6;pointer-events:none}.mfade.on{opacity:1}
+.stamp{opacity:.5}.stamp.on{opacity:1;border-color:var(--accent)}.stamp .si{font-size:28px;display:block}
+.m2d{width:100%;max-width:720px;border-radius:var(--r);background:#03040a;display:block}
+@media (prefers-reduced-motion: reduce){.mfade{transition:none}}
 .icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);flex:none}
 main{padding:14px 14px calc(84px + var(--safe-b));max-width:1000px;margin:auto}
 .tabbar{position:fixed;inset:auto 0 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);
@@ -868,7 +885,8 @@ const Stage={ r:null, ctl:null, cam:null, sim:null, host:null, t:0, playing:true
     this.t=0; this.speed=opt.speed??1; this.playing=opt.autoplay??!matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.flight=null; this.ctl.minDistance=5; this.ctl.maxDistance=900;
     Object.assign(this.ctl,{maxPolarAngle:Math.PI*0.495, rotateSpeed:1},this.sim.controls||{});
-    this.ctl.enabled=opt.controls??true; this.home(); this.resize(); this.buildLabels(); return true;
+    this.ctl.enabled=opt.controls??true; this.home(); this.resize(); this.buildLabels();
+    if(this.sim.sky) Tex.sky(this.sim.scene,this.sim.sky===true?.45:this.sim.sky); Tex.trim(); return true;
   },
   unmount(){ if(!this.sim) return; this.io.unobserve(this.host); disposeTree(this.sim.scene); this.sim.dispose?.();
     this.lbl?.remove(); this.lbl=null; this.lblEls=null;
@@ -913,14 +931,17 @@ const Stage={ r:null, ctl:null, cam:null, sim:null, host:null, t:0, playing:true
     const s=this.sim.surface; // keep the camera outside solid bodies, and the near plane tight for close-ups
     if(s){ const d=this.cam.position.distanceTo(s.c); if(d<s.r*1.004){ this.cam.position.sub(s.c).setLength(s.r*1.004).add(s.c); }
       const near=THREE.MathUtils.clamp((d-s.r)*.25,0.0005,0.5); if(Math.abs(near-this.cam.near)/this.cam.near>.15){ this.cam.near=near; this.cam.updateProjectionMatrix(); } }
-    else if(this.cam.near!==0.1){ this.cam.near=0.1; this.cam.updateProjectionMatrix(); }
+    else { const n=this.sim.near??0.1; if(this.cam.near!==n){ this.cam.near=n; this.cam.updateProjectionMatrix(); } }
+    { const f=this.sim.far??8000; if(this.cam.far!==f){ this.cam.far=f; this.cam.updateProjectionMatrix(); } }
     this.sim.prerender?.(this.cam,this.r);
-    this.r.render(this.sim.scene,this.cam); this.placeLabels(); this.onTick?.(this.t); this.perf(dt); },
+    this.r.render(this.sim.scene,this.cam); this.sim.postRender?.(this.r,this.cam); this.placeLabels(); this.onTick?.(this.t); this.perf(dt); },
   perf(dt){ this._a=(this._a||0)+dt; this._n=(this._n||0)+1; if(this._a>2){ const fps=this._n/this._a; this._a=this._n=0;
     if(fps<40&&this.r.getPixelRatio()>1) this.r.setPixelRatio(1); } },
   fullscreen(){ const el=this.host; try{ const r=document.fullscreenElement?document.exitFullscreen():(el.requestFullscreen||el.webkitRequestFullscreen)?.call(el); r?.catch?.(()=>{}); }catch{} },
 };
-function disposeTree(o){ o.traverse(n=>{ n.geometry?.dispose(); [].concat(n.material||[]).forEach(m=>{ for(const k in m){ if(m[k]?.isTexture) m[k].dispose(); } m.dispose(); }); }); }
+function disposeTree(o){ o.traverse(n=>{ n.geometry?.dispose(); [].concat(n.material||[]).forEach(m=>{ for(const k in m){ if(m[k]?.isTexture&&!m[k].userData.shared) m[k].dispose(); }
+  for(const k in (m.uniforms||{})){ const v=m.uniforms[k].value; if(v?.isTexture&&!v.userData.shared) v.dispose(); } m.dispose(); }); });
+  if(o.background?.isTexture&&!o.background.userData.shared) o.background.dispose(); }
 
 /* ================= Audio (synth, muted by default) ================= */
 const Snd={ ctx:null, on:false,
@@ -957,12 +978,12 @@ function starfield(n=3000,R=2500,seed=9){ const g=new THREE.BufferGeometry(), p=
   for(let i=0;i<n;i++){ const u=r()*2-1, a=r()*Math.PI*2, s=Math.sqrt(1-u*u); p.set([R*s*Math.cos(a),R*u,R*s*Math.sin(a)],i*3);
     const k=.55+.45*r(), w=r(); c.set(w<.15?[k,k*.8,k*.6]:w<.3?[k*.75,k*.85,k]:[k,k,k],i*3); }
   g.setAttribute('position',new THREE.BufferAttribute(p,3)); g.setAttribute('color',new THREE.BufferAttribute(c,3));
-  return new THREE.Points(g,new THREE.PointsMaterial({vertexColors:true,size:2,sizeAttenuation:false,transparent:true,opacity:.9,depthWrite:false})); }
+  return Object.assign(new THREE.Points(g,new THREE.PointsMaterial({vertexColors:true,size:2,sizeAttenuation:false,transparent:true,opacity:.9,depthWrite:false})),{name:'stars'}); }
 function milkyBand(R=2400,n=5000,seed=3){ const g=new THREE.BufferGeometry(), p=new Float32Array(n*3), r=rng(seed);
   for(let i=0;i<n;i++){ const a=r()*Math.PI*2, h=(r()+r()+r()-1.5)*.18; const v=new THREE.Vector3(Math.cos(a),h,Math.sin(a)).normalize().multiplyScalar(R);
     v.applyAxisAngle(new THREE.Vector3(1,0,0),1.05); p.set([v.x,v.y,v.z],i*3); }
   g.setAttribute('position',new THREE.BufferAttribute(p,3));
-  return new THREE.Points(g,new THREE.PointsMaterial({color:0x8f96c8,size:1.4,sizeAttenuation:false,transparent:true,opacity:.35,depthWrite:false})); }
+  return Object.assign(new THREE.Points(g,new THREE.PointsMaterial({color:0x8f96c8,size:1.4,sizeAttenuation:false,transparent:true,opacity:.35,depthWrite:false})),{name:'stars'}); }
 function glowSprite(color=0xffcc66, size=40){ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d');
   const g=x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.25,'rgba(255,220,150,.6)'); g.addColorStop(1,'rgba(255,180,80,0)');
   x.fillStyle=g; x.fillRect(0,0,128,128); const tex=new THREE.CanvasTexture(c);
@@ -1275,16 +1296,162 @@ function buildBody(id,R,opt={}){
     [[-22,260],[10,120],[-35,20],[28,300],[5,200]].forEach(([la,lo],i)=>{ const a=dirLL(la,lo-4).multiplyScalar(R), b=dirLL(la+2,lo+4).multiplyScalar(R), mid=dirLL(la+1,lo).multiplyScalar(R*(1.18+.12*r()));
       const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a,mid,b),24,R*.008,6,false),pm); spinG.add(tube); }); mats.push(pm); }
   let ang=0, lastH=null, spinOn=true; const rate=2*Math.PI/rotHOf(B)*(B.retro?-1:1);
-  return { B, tiltG, spinG, mesh, mats, R, clouds, glow, ring, get spin(){ return spinOn; }, set spin(v){ spinOn=v; },
+  const body={ B, tiltG, spinG, mesh, mats, R, clouds, glow, ring, lite:!!opt.lite, get spin(){ return spinOn; }, set spin(v){ spinOn=v; },
     setMode(m){ mat.uniforms.uMode.value=m; },
     faceLon(lonDeg,sunDir){ tiltG.updateMatrixWorld(true); const q=tiltG.getWorldQuaternion(new THREE.Quaternion()).invert(); const sl=sunDir.clone().applyQuaternion(q);
       ang=Math.atan2(-sl.z,sl.x)-lonDeg*DEG-.5; spinG.rotation.y=ang; spinG.updateMatrixWorld(true); },
     update(hours,sunDir,oct){ if(lastH!=null&&spinOn) ang+=(hours-lastH)*rate; lastH=hours; spinG.rotation.y=ang;
       if(clouds) clouds.rotation.y=hours*.002;
       mats.forEach(m=>{ const u=m.uniforms; if(!u) return; u.uSun&&u.uSun.value.copy(sunDir); if(u.uTime) u.uTime.value=hours; if(u.uOct) u.uOct.value=oct; });
-      if(ring) ring.getWorldPosition(ring.material.uniforms.uCw.value); },
+      if(ring) ring.getWorldPosition(ring.material.uniforms.uCw.value); body.tex?.tick(oct); },
     octFor(cam){ const d=cam.position.distanceTo(tiltG.getWorldPosition(_v)); const alt=Math.max(d-R,R*1e-4); return THREE.MathUtils.clamp(5.5+Math.log2(R/alt)*1.05,3.5,13); } };
+  if(!opt.noTex) Tex.attach(body);
+  return body;
 }
+
+/* ================= Real textures: progressive, device-aware, falls back to the procedural surfaces ================= */
+// Which source maps each world uses. Keys are the map names in assets/manifest.json (Maps/<2k|4k|8k>_<key>.<ext>).
+const TEXMAP={
+  earth:{day:'earth_daymap', night:'earth_nightmap', clouds:'earth_clouds', spec:'earth_specular_map', normal:'earth_normal_map', relief:0},
+  moon:{day:'moon', relief:.006, crat:1}, mercury:{day:'mercury', relief:.006, crat:1}, mars:{day:'mars', relief:.004, crat:.45},
+  venus:{day:'venus_atmosphere', alt:'venus_surface', relief:0, gas:1},
+  jupiter:{day:'jupiter', gas:1}, saturn:{day:'saturn', gas:1, ring:'saturn_ring_alpha', ringSpan:[1.19,2.27]},
+  uranus:{day:'uranus', gas:1}, neptune:{day:'neptune', gas:1}, sun:{day:'sun', sun:1},
+};
+const VERT_UV=`varying vec3 vP; varying vec3 vN; varying vec3 vW; varying vec2 vUv; varying vec3 vT;
+void main(){ vP=position; vUv=uv; vN=normalize(mat3(modelMatrix)*normal); vT=mat3(modelMatrix)*vec3(position.z,0.0,-position.x);
+  vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+// photo colour (sRGB, decoded to linear by the GPU) + lighting in linear space + procedural detail once the camera is closer than the photo's resolution
+const FRAG_TEX=`varying vec2 vUv; varying vec3 vT;
+uniform sampler2D uMap; uniform float uTexOct; uniform float uMicro; uniform float uRelief; uniform float uFade;
+#ifdef ALT
+uniform sampler2D uMap2;
+#endif
+#ifdef NIGHT
+uniform sampler2D uNight;
+#endif
+#ifdef SPEC
+uniform sampler2D uSpec;
+#endif
+#ifdef NORMAL
+uniform sampler2D uNormal;
+#endif
+void main(){ vec3 p=normalize(vP); vec3 col=texture2D(uMap,vUv).rgb;
+#ifdef ALT
+  col=mix(col,texture2D(uMap2,vUv).rgb,step(0.5,uMode));
+#endif
+  float k=clamp((uOct-uTexOct)*0.5,0.0,1.0); float n=fbm(p*uMicro,uOct)-0.5;
+  vec3 Ng=normalize(vN); vec3 V=normalize(cameraPosition-vW); float nd=dot(Ng,uSun);
+#ifdef SUN
+  float mu=max(dot(Ng,V),0.0); col*=(0.5+0.5*sqrt(mu))*(1.0+n*0.6*k); gl_FragColor=linearToOutputTexel(vec4(col*1.7,1.0)); return;
+#endif
+#ifndef GAS
+  col*=1.0+n*0.55*k;
+  float lum=dot(col,vec3(0.3,0.59,0.11)); float h=(lum-0.25)*uRelief*smoothstep(0.05,0.35,dot(Ng,V))+n*0.0035*k;
+#ifdef CRAT
+  float bri=0.0, hc=0.0, sc=140.0; float lv=clamp(uOct-uTexOct+1.0,0.0,6.0);      // small craters below the map's resolution
+  for(int i=0;i<6;i++){ if(float(i)>=lv) break; hc+=crater(p*sc,float(i)*5.3+2.0,0.55,bri)/sc; sc*=2.3; }
+  col*=1.0+bri*0.9*k; h+=hc*CRAT*k*2.5;
+#endif
+  vec3 N=bumpN(Ng,vW,h*uR*uBump);
+#else
+  vec3 N=Ng;
+#endif
+#ifdef NORMAL
+  vec3 tn=texture2D(uNormal,vUv).xyz*2.0-1.0; vec3 T=vT-Ng*dot(vT,Ng); float tl=length(T);
+  if(tl>1e-5){ T/=tl; vec3 Bt=cross(Ng,T); N=normalize(T*tn.x*0.8+Bt*tn.y*0.8+N*max(tn.z,0.2)); }
+#endif
+  float dif=max(dot(N,uSun),0.0)*smoothstep(-0.04,0.15,nd); vec3 c=col*(uAmb*0.4+dif*1.05);
+#ifdef GAS
+  float mu=max(dot(Ng,V),0.0); c*=0.6+0.4*pow(mu,0.4);
+#endif
+#ifdef SPEC
+  float sm=texture2D(uSpec,vUv).r; c+=vec3(1.0,0.93,0.8)*pow(max(dot(reflect(-uSun,N),V),0.0),48.0)*sm*0.5*smoothstep(0.0,0.2,nd);
+#endif
+#ifdef NIGHT
+  c+=texture2D(uNight,vUv).rgb*smoothstep(0.08,-0.18,nd)*1.2;
+#endif
+  gl_FragColor=linearToOutputTexel(vec4(c,uFade)); }`;
+const FRAG_TEX_CLOUD=`varying vec2 vUv; varying vec3 vT; uniform sampler2D uMap; uniform float uFade;
+void main(){ float a=texture2D(uMap,vUv).r; vec3 Ng=normalize(vN); float dif=max(dot(Ng,uSun),0.0);
+  gl_FragColor=linearToOutputTexel(vec4(vec3(0.02+dif*1.05),a*0.95*uFade)); }`;
+const FRAG_TEX_RING=`uniform sampler2D uRingMap; uniform vec2 uSpan; uniform vec3 uCw; uniform float uRp; varying vec2 vUv; varying vec3 vT;
+void main(){ float r=length(vP.xz)/uR; float u=(r-uSpan.x)/(uSpan.y-uSpan.x); if(u<0.0||u>1.0) discard;
+  vec4 s=texture2D(uRingMap,vec2(u,0.5)); if(s.a<0.01) discard;
+  vec3 rel=vW-uCw; float d=dot(rel,uSun); float sh=1.0; if(d<0.0){ float pd=length(rel-d*uSun); sh=smoothstep(uRp*0.98,uRp*1.02,pd)*0.85+0.15; }
+  gl_FragColor=linearToOutputTexel(vec4(s.rgb*sh*1.1,s.a)); }`;
+
+const Tex={ on:false, ready:null, files:new Map(), cache:new Map(), lowMem:store.get('s360.lowmem',false), used:0, stats:{loaded:0,failed:0,swaps:0},
+  init(){ if(this.ready) return this.ready;
+    const j=u=>typeof fetch!=='function'?Promise.resolve(null):fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+    this.ready=Promise.all([j('assets/manifest.json'),j('assets/fetch-report.json'),j('assets/build/index.json')]).then(([man,rep,bld])=>{
+      if(!man||!rep) return false; const ok=new Set(rep.verified||[]);
+      for(const a of man.assets){ if(!ok.has(a.path)||!a.map) continue; const tif=/\.tif$/.test(a.path);
+        const b=tif?(bld?.files||[]).find(f=>f.from===a.path&&f.kind==='png-from-tif'):null; if(tif&&!b) continue;
+        this.addFile(a.map,{url:'assets/'+(b?b.path:a.path),w:a.width,h:a.height,color:a.color,bytes:a.bytes}); }
+      for(const f of (bld?.files||[])) if(f.kind==='4k-copy'&&f.map) this.addFile(f.map,{url:'assets/'+f.path,w:f.width,h:f.height,color:f.color,bytes:f.bytes});
+      (this.files.get('saturn_ring_alpha')||[]).forEach(f=>f.color='srgb');   // colour strip with a linear alpha channel
+      this.on=this.files.size>0; return this.on; });
+    return this.ready; },
+  addFile(map,f){ const l=this.files.get(map)||[]; if(!l.some(x=>x.w===f.w)) l.push(f); l.sort((a,b)=>a.w-b.w); this.files.set(map,l); },
+  // the largest width this device should hold: 8K only with plenty of memory and a big texture limit, never in low-memory mode
+  maxW(){ const r=Stage.r, mt=r?.capabilities?.maxTextureSize||4096, mem=navigator.deviceMemory||4,
+      coarse=matchMedia('(pointer: coarse)').matches, save=navigator.connection?.saveData;
+    if(this.lowMem||save) return 2048; if(mt>=8192&&mem>=8&&!coarse) return 8192; return mt>=4096&&mem>=3?4096:2048; },
+  budget(){ return this.lowMem?96e6:this.maxW()>=8192?900e6:this.maxW()>=4096?360e6:160e6; },
+  pick(map,want){ const l=this.files.get(map); if(!l) return null; const lim=Math.min(want,this.maxW()); let best=l[0];
+    for(const f of l) if(f.w<=lim) best=f; return best; },
+  next(map,curW){ const l=this.files.get(map)||[], lim=this.maxW(); return l.find(f=>f.w>curW&&f.w<=lim)||null; },
+  load(f){ const hit=this.cache.get(f.url); if(hit){ hit.last=performance.now(); return hit.p; }
+    const e={last:performance.now(),bytes:f.w*f.h*4*1.33,tex:null}; this.cache.set(f.url,e);
+    e.p=new Promise(res=>{ new THREE.TextureLoader().load(f.url,tex=>{ tex.colorSpace=f.color==='srgb'?THREE.SRGBColorSpace:THREE.NoColorSpace;
+        tex.wrapS=THREE.RepeatWrapping; tex.anisotropy=Math.min(8,Stage.r?.capabilities?.getMaxAnisotropy?.()||1); tex.userData.shared=true; tex.userData.w=f.w;
+        e.tex=tex; this.used+=e.bytes; this.stats.loaded++; this.trim(); res(tex); },undefined,()=>{ this.stats.failed++; this.cache.delete(f.url); res(null); }); });
+    return e.p; },
+  // free the least recently used textures that no world on screen is using, until under the memory budget
+  inUse(){ const u=new Set(), sc=Stage.sim?.scene; if(!sc) return u; if(sc.background?.isTexture) u.add(sc.background);
+    sc.traverse(o=>[].concat(o.material||[]).forEach(m=>{ for(const k in (m.uniforms||{})){ const v=m.uniforms[k].value; if(v?.isTexture) u.add(v); } })); return u; },
+  trim(){ const B=this.budget(); if(this.used<=B) return; const busy=this.inUse(); const free=[...this.cache.entries()].filter(([,e])=>e.tex&&!busy.has(e.tex)).sort((a,b)=>a[1].last-b[1].last);
+    for(const [u,e] of free){ if(this.used<=B) break; e.tex.dispose(); this.used-=e.bytes; this.cache.delete(u); } },
+  ref(tex){ for(const e of this.cache.values()) if(e.tex===tex) e.last=performance.now(); },
+  setLowMem(v){ this.lowMem=!!v; store.set('s360.lowmem',this.lowMem); this.trim(); },
+  // give a world its photo maps: 2K first; sharper ones stream in when the camera gets close (body.tex.tick)
+  attach(body){ const M=TEXMAP[body.B.id]; if(!M||!GL) return; this.init().then(on=>{ if(!on||body.dead) return;
+    const want=body.lite?2048:2048, layers={}; for(const k of ['day','alt','night','spec','normal','clouds','ring']) if(M[k]){ const f=this.pick(M[k],want); if(f) layers[k]=f; }
+    if(!layers.day) return; const keys=Object.keys(layers);
+    Promise.all(keys.map(k=>this.load(layers[k]))).then(texs=>{ if(body.dead) return; const T={}; keys.forEach((k,i)=>T[k]=texs[i]); if(!T.day) return;
+      body.texs=T; this.apply(body,M,T,layers); }); }); },
+  apply(body,M,T,layers){ const old=body.mesh.material, U=THREE.UniformsUtils.clone(old.uniforms);
+    Object.assign(U,{uMap:{value:T.day},uTexOct:{value:Math.log2(layers.day.w/2048)+6.5},uMicro:{value:24},uRelief:{value:M.relief??.02},uFade:{value:1}});
+    const D={}; if(M.gas) D.GAS=1; if(M.sun) D.SUN=1; if(M.crat) D.CRAT=M.crat.toFixed(2); if(T.night) { D.NIGHT=1; U.uNight={value:T.night}; } if(T.spec){ D.SPEC=1; U.uSpec={value:T.spec}; }
+    if(T.normal){ D.NORMAL=1; U.uNormal={value:T.normal}; } if(T.alt){ D.ALT=1; U.uMap2={value:T.alt}; }
+    const m=new THREE.ShaderMaterial({uniforms:U,defines:D,vertexShader:VERT_UV,fragmentShader:GLSL_NOISE+UNIF+FRAG_TEX,extensions:{derivatives:true}});
+    body.mesh.material=m; body.mats[body.mats.indexOf(old)]=m; body.texMat=m; body.procMat=old; this.stats.swaps++;
+    if(T.clouds&&body.clouds){ const co=body.clouds.material, CU=THREE.UniformsUtils.clone(co.uniforms); CU.uMap={value:T.clouds}; CU.uFade={value:1};
+      const cm=new THREE.ShaderMaterial({uniforms:CU,vertexShader:VERT_UV,fragmentShader:GLSL_NOISE+UNIF+FRAG_TEX_CLOUD,transparent:true,depthWrite:false,extensions:{derivatives:true}});
+      body.clouds.material=cm; body.mats[body.mats.indexOf(co)]=cm; }
+    if(T.ring&&body.ring){ const ro=body.ring.material, RU=THREE.UniformsUtils.clone(ro.uniforms); RU.uRingMap={value:T.ring}; RU.uSpan={value:new THREE.Vector2(...(M.ringSpan||[1.24,2.27]))};
+      const rm=new THREE.ShaderMaterial({uniforms:RU,vertexShader:VERT_UV,fragmentShader:GLSL_NOISE+UNIF+FRAG_TEX_RING,transparent:true,depthWrite:false,side:THREE.DoubleSide,extensions:{derivatives:true}});
+      // the strip runs from the inner to the outer edge; its Cassini Division gap sits at 70.5% of its length (checked in the 2K and 8K files),
+      // which puts the inner edge at 1.19 Saturn radii when the outer edge is 2.27
+      const sp=M.ringSpan||[1.19,2.27], rg=new THREE.RingGeometry(body.R*sp[0],body.R*sp[1],384,1); rg.rotateX(-Math.PI/2); body.ring.geometry.dispose(); body.ring.geometry=rg;
+      body.ring.material=rm; body.mats[body.mats.indexOf(ro)]=rm; }
+    let pending=false, cur={...Object.fromEntries(Object.entries(layers).map(([k,f])=>[k,f.w]))};
+    body.tex={ get w(){ return cur.day; },
+      tick:(oct)=>{ if(pending||body.lite||oct<U.uTexOct.value-.5) return; const nf=this.next(M.day,cur.day); if(!nf) return; pending=true;
+        const extra=['night','spec','normal','clouds','alt'].filter(k=>M[k]&&T[k]).map(k=>[k,this.next(M[k],cur[k])]).filter(([,f])=>f);
+        Promise.all([this.load(nf),...extra.map(([,f])=>this.load(f))]).then(([d,...ex])=>{ if(body.dead) return;
+          if(d){ U.uMap.value=d; cur.day=nf.w; U.uTexOct.value=Math.log2(nf.w/2048)+6.5; }
+          extra.forEach(([k,f],i)=>{ const t=ex[i]; if(!t) return; const name={night:'uNight',spec:'uSpec',normal:'uNormal',alt:'uMap2'}[k];
+            if(k==='clouds'&&body.clouds){ body.clouds.material.uniforms.uMap.value=t; }
+            else if(name&&U[name]) U[name].value=t; cur[k]=f.w; });
+          pending=false; }); } };
+  },
+  // one sky sphere from the star map; the background never moves with the camera's position, only its turn
+  sky(scene,intensity=.45){ if(!GL) return; this.init().then(on=>{ if(!on) return; const f=this.pick('stars_milky_way',4096)||this.pick('stars',4096); if(!f) return;
+    this.load(f).then(t=>{ if(!t||Stage.sim?.scene!==scene) return; t.mapping=THREE.EquirectangularReflectionMapping; scene.background=t; scene.backgroundIntensity=intensity;
+      scene.traverse(o=>{ if(o.name==='stars') o.visible=false; }); }); }); },
+};
 
 const SIMS = {};
 const callInfo=(html)=>{ if(typeof showInfo==='function') showInfo(html); };
@@ -1323,7 +1490,7 @@ SIMS.__body = ({params}) => {
     body.spinG.add(cut); }
   let focusMoon=null;
   const homeCam={pos:[R*1.55,R*.62,R*2.55],target:[0,0,0],min:R*1.012,max:Math.max(R*14,maxA*4)};
-  const api={ scene, cam:homeCam, surface:{c:C,r:R*(B.shape?.78:.999)}, loop:true, controls:{maxPolarAngle:Math.PI,rotateSpeed:.7},
+  const api={ scene, sky:true, cam:homeCam, surface:{c:C,r:R*(B.shape?.78:.999)}, loop:true, controls:{maxPolarAngle:Math.PI,rotateSpeed:.7},
     update(t,p,cam){ const hours=t; body.update(hours,sunDir,vk==='inside'?6:body.octFor(cam));
       moons.forEach(m=>{ const ang=m.ph+m.dir*2*Math.PI*hours/(m.M.Pd*24); m.mb.tiltG.position.set(Math.cos(ang)*m.a,0,-Math.sin(ang)*m.a);
         m.mb.tiltG.scale.setScalar(vk==='moons'&&focusMoon!==m?2.2:1); m.mb.update(hours,sunDir,focusMoon===m?m.mb.octFor(cam):3.4); m.mb.tiltG.getWorldPosition(m.wp); });
@@ -1389,7 +1556,7 @@ SIMS.__explore = () => {
     lineup.bodies=Object.keys(LX).map(id=>{ const b=buildBody(id,TRUE_R[id],{lite:true}); b.tiltG.position.set(LX[id],0,0); lineup.add(b.tiltG); return {id,b}; });
     scene.add(lineup); lineup.visible=false; }
   const views=[{pos:[0,120,140],target:[0,0,0],min:12,max:700},{pos:[58,18,128],target:[58,0,0],min:2,max:400}]; let view=0;
-  const api={ scene, cam:views[0], loop:true, controls:{maxPolarAngle:Math.PI},
+  const api={ scene, sky:.35, cam:views[0], loop:true, controls:{maxPolarAngle:Math.PI},
     update(t,p,cam){ const days=t;
       if(view===0){ pl.forEach(q=>{ const B=q.B; let r, ang=q.ph+2*Math.PI*days/B.P;
           if(B.ecc){ const rr=B.a*(1-B.ecc**2)/(1+B.ecc*Math.cos(ang)); r=dist(rr); q.b.tiltG.position.set(Math.cos(ang)*r,Math.sin(ang)*r*Math.sin(B.inc*DEG)*.4,-Math.sin(ang)*r*Math.cos(B.inc*DEG*.4)); }
@@ -1561,6 +1728,322 @@ SIMS.__system = ({params}) => { const B=BODIES[params.body], D=SYSD[B.id];
   api.labels.push({ text:['水星轨道（对比）','Mercury’s orbit (for scale)'], dot:'#ffd27a', visible:()=>merc.visible, pos(v){ return v.set(0,2,.387*D.AU); },
     onTap(){ callInfo(`<b>${t(['水星轨道','Mercury’s orbit'])}</b><div>${t(['整个行星系统都能放进水星轨道里面。','The whole planetary system would fit inside Mercury’s orbit.'])}</div>`); } });
   return api; };
+
+/* ================= Moon mission: Earth orbit → route → cruise → lunar orbit → landing → walk and jump ================= */
+// Physics in metres and seconds. Space scene: Earth radius 10 units, Earth–Moon distance shortened (adjusted scale), travel sped up.
+const MPHYS={ gE:9.81, gM:1.62, height:(v,g)=>v*v/(2*g), air:(v,g)=>2*v/g };
+const SITES=[
+  {id:'a11', n:['静海（阿波罗 11 号）','Sea of Tranquility (Apollo 11)'], lat:.67, lon:23.47, sunEl:11, note:['平坦的月海，适合第一次着陆','Flat mare plain, a good first landing']},
+  {id:'a15', n:['哈德利月溪（阿波罗 15 号）','Hadley Rille (Apollo 15)'], lat:26.13, lon:3.63, sunEl:13, note:['亚平宁山脉脚下，有一条蜿蜒的月溪','At the foot of the Apennine mountains, beside a winding rille']},
+  {id:'a17', n:['陶拉斯-利特罗谷（阿波罗 17 号）','Taurus-Littrow valley (Apollo 17)'], lat:20.19, lon:30.77, sunEl:14, note:['被高大山丘包围的山谷','A valley ringed by tall massifs']},
+  {id:'sp', n:['沙克尔顿撞击坑边缘（南极）','Shackleton crater rim (south pole)'], lat:-89.67, lon:-130, sunEl:1.5, note:['太阳贴着地平线，地球低挂天边','The Sun skims the horizon and Earth sits low in the sky']},
+];
+// Earth's place in the sky from a landing site: the sub-Earth point is near 0°N 0°E, so elevation = 90° − angular distance to it
+function earthSkyFrom(s){ const p=dirLL(s.lat,s.lon), e=dirLL(0,0); const el=90-Math.acos(THREE.MathUtils.clamp(p.dot(e),-1,1))/DEG;
+  const north=new THREE.Vector3(0,1,0).sub(p.clone().multiplyScalar(p.y)).normalize(), east=new THREE.Vector3().crossVectors(north,p).normalize();
+  const t=e.clone().sub(p.clone().multiplyScalar(p.dot(e))); const az=Math.atan2(t.dot(east),t.dot(north))/DEG; return {el,az:isNaN(az)?0:az}; }
+
+/* ----- original spacecraft, built in metres (nose along +Y); legs fold for cruise and open for landing ----- */
+function canvasTex(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t; }
+function buildShip(){ const g=new THREE.Group(); g.name='ship';
+  const metal=new THREE.MeshStandardMaterial({color:0xd9dde3,metalness:.55,roughness:.38}), dark=new THREE.MeshStandardMaterial({color:0x2a2e36,metalness:.7,roughness:.45});
+  const foil=new THREE.MeshStandardMaterial({color:0xc9a24a,metalness:.9,roughness:.32}), white=new THREE.MeshStandardMaterial({color:0xf2f2ee,metalness:.05,roughness:.6});
+  const panelTex=canvasTex(256,64,(x,w,h)=>{ x.fillStyle='#0c1d46'; x.fillRect(0,0,w,h); x.strokeStyle='#5f7fd0'; x.lineWidth=1.2;
+    for(let i=0;i<=w;i+=16){ x.beginPath(); x.moveTo(i,0); x.lineTo(i,h); x.stroke(); } for(let j=0;j<=h;j+=16){ x.beginPath(); x.moveTo(0,j); x.lineTo(w,j); x.stroke(); } });
+  const panel=new THREE.MeshStandardMaterial({map:panelTex,metalness:.3,roughness:.35,emissive:0x050a1c});
+  const add=(geo,mat,pos,rot)=>{ const m=new THREE.Mesh(geo,mat); if(pos) m.position.set(...pos); if(rot) m.rotation.set(...rot); m.castShadow=m.receiveShadow=true; g.add(m); return m; };
+  // crew cabin: a truncated cone with a ring of windows and a docking hatch
+  add(new THREE.LatheGeometry([[0,0],[1.55,0],[1.5,.12],[.62,2.05],[.5,2.15],[0,2.15]].map(([x,y])=>new THREE.Vector2(x,y)),48),white,[0,3.0,0]);
+  for(let i=0;i<4;i++){ const a=i/4*Math.PI*2+Math.PI/4; const w=add(new THREE.BoxGeometry(.42,.32,.05),dark,[Math.sin(a)*1.18,4.1,Math.cos(a)*1.18],[ -.47,a,0]); w.material=new THREE.MeshStandardMaterial({color:0x10141c,metalness:1,roughness:.08}); }
+  add(new THREE.CylinderGeometry(.42,.42,.18,32),dark,[0,5.24,0]);
+  // service module with radiator stripes, foil band and four solar wings
+  const radTex=canvasTex(512,128,(x,w,h)=>{ x.fillStyle='#e6e8ea'; x.fillRect(0,0,w,h); x.fillStyle='#b9bec5'; for(let i=0;i<w;i+=24) x.fillRect(i,8,10,h-16); });
+  add(new THREE.CylinderGeometry(1.55,1.55,2.6,48,1,false),new THREE.MeshStandardMaterial({map:radTex,metalness:.3,roughness:.5}),[0,1.7,0]);
+  add(new THREE.CylinderGeometry(1.57,1.57,.35,48),foil,[0,.55,0]);
+  const wings=new THREE.Group(); g.add(wings);
+  for(let i=0;i<4;i++){ const a=i/4*Math.PI*2; const arm=new THREE.Group(); arm.rotation.y=a; wings.add(arm);
+    const p=new THREE.Mesh(new THREE.BoxGeometry(5.2,.05,1.3),panel); p.position.set(4.3,1.9,0); p.castShadow=true; arm.add(p);
+    const s=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.2,8),metal); s.rotation.z=Math.PI/2; s.position.set(1.65,1.9,0); arm.add(s); }
+  // main engine bell (parabolic) and a plume that shows thrust
+  add(new THREE.LatheGeometry(Array.from({length:12},(_,i)=>{ const y=i/11; return new THREE.Vector2(.35+.75*y*y, -y*1.3); }),40),dark,[0,.4,0]).material.side=THREE.DoubleSide;
+  const plumeM=new THREE.MeshBasicMaterial({color:0xffb26a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+  const plume=new THREE.Mesh(new THREE.ConeGeometry(1.0,4.5,24,1,true),plumeM); plume.rotation.x=Math.PI; plume.position.y=-3.1; g.add(plume);
+  // four RCS thruster pods
+  for(let i=0;i<4;i++){ const a=i/4*Math.PI*2; add(new THREE.BoxGeometry(.28,.36,.28),metal,[Math.sin(a)*1.62,2.6,Math.cos(a)*1.62],[0,a,0]); }
+  // landing legs: strut + pad, hinged at the service module so they can fold
+  const legs=[]; for(let i=0;i<4;i++){ const a=i/4*Math.PI*2+Math.PI/4; const hinge=new THREE.Group(); hinge.position.set(Math.sin(a)*1.45,1.0,Math.cos(a)*1.45); hinge.rotation.y=a; g.add(hinge);
+    const leg=new THREE.Group(); hinge.add(leg); const st=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,2.9,8),metal); st.position.set(0,-1.35,.62); st.rotation.x=.45; st.castShadow=true; leg.add(st);
+    const pad=new THREE.Mesh(new THREE.CylinderGeometry(.42,.48,.1,20),foil); pad.position.set(0,-2.65,1.25); pad.castShadow=pad.receiveShadow=true; leg.add(pad); legs.push(leg); }
+  g.userData={plume,plumeM,legs,wings, footY:-2.75};
+  g.setLegs=k=>legs.forEach(l=>l.rotation.x=(1-k)*-1.15);      // 0 folded, 1 deployed
+  g.setThrust=k=>{ plumeM.opacity=k*.75; plume.scale.set(.7+k*.3,.3+k*.9,.7+k*.3); };
+  g.setLegs(0); g.setThrust(0); return g; }
+
+/* ----- original astronaut figure (plain suit, gold visor, no names or flags) ----- */
+function buildAstronaut(ghost){ const g=new THREE.Group(); const m=ghost?new THREE.MeshStandardMaterial({color:0x6fb0ff,transparent:true,opacity:.42,roughness:.5,depthWrite:false})
+    :new THREE.MeshStandardMaterial({color:0xeeeeea,roughness:.72,metalness:0}); const visor=ghost?m:new THREE.MeshStandardMaterial({color:0xd6a23a,metalness:1,roughness:.16});
+  const pack=ghost?m:new THREE.MeshStandardMaterial({color:0xd3d3cf,roughness:.6});
+  const part=(geo,mat,pos)=>{ const x=new THREE.Mesh(geo,mat); x.position.set(...pos); x.castShadow=!ghost; g.add(x); return x; };
+  part(new THREE.CapsuleGeometry(.27,.5,6,14),m,[0,1.18,0]); part(new THREE.BoxGeometry(.5,.62,.26),pack,[0,1.25,-.3]);
+  part(new THREE.SphereGeometry(.21,24,18),m,[0,1.72,0]); const v=part(new THREE.SphereGeometry(.17,24,14,-Math.PI/2.4,Math.PI/1.2,Math.PI/3.2,Math.PI/2.6),visor,[0,1.72,.06]);
+  const limb=(x,y,len,r)=>{ const piv=new THREE.Group(); piv.position.set(x,y,0); g.add(piv); const s=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,10),m); s.position.y=-len/2-r*.5; s.castShadow=!ghost; piv.add(s); return piv; };
+  const arms=[limb(-.36,1.4,.48,.09),limb(.36,1.4,.48,.09)], legs=[limb(-.14,.88,.6,.11),limb(.14,.88,.6,.11)];
+  g.pose=(phase,amp)=>{ const s=Math.sin(phase)*amp; legs[0].rotation.x=s; legs[1].rotation.x=-s; arms[0].rotation.x=-s*.7; arms[1].rotation.x=s*.7; };
+  return g; }
+
+/* ----- landing site terrain: one mesh, fine near the target, coarse far away; craters and rocks are original geometry ----- */
+function siteTerrain(site,lite){ const r=rng(site.id.charCodeAt(0)*31+site.id.length), C=[];
+  for(let i=0;i<(lite?70:140);i++){ const rad=Math.pow(r(),2.2)*90+2; const d=Math.sqrt(r())*950, a=r()*Math.PI*2; const x=Math.cos(a)*d, z=Math.sin(a)*d;
+    if(Math.hypot(x,z)<rad+12) continue; C.push([x,z,rad,rad*.18*(.6+.6*r())]); }
+  const hill=site.id==='a15'||site.id==='a17'?1:site.id==='sp'?.6:.25;
+  function h(x,z){ let y=(fbm(x*.0018+5,z*.0018+2,4)-.5)*30*hill+(fbm(x*.012,z*.012,3)-.5)*3.2;
+    for(const [cx,cz,rad,dep] of C){ const d=Math.hypot(x-cx,z-cz)/rad; if(d>1.6) continue;
+      y+= d<1? dep*(d*d-1) : dep*.22*Math.exp(-(((d-1)/.22)**2)); }    // bowl + raised rim
+    const f=Math.min(1,Math.hypot(x,z)/30); return y*f; }            // keep the landing target fairly level
+  const N=lite?140:200, warp=u=>1000*(.15*u+.85*u*u*u);
+  const geo=new THREE.PlaneGeometry(2,2,N,N); geo.rotateX(-Math.PI/2); const P=geo.attributes.position;
+  for(let i=0;i<P.count;i++){ const x=warp(P.getX(i)), z=warp(P.getZ(i)); P.setXYZ(i,x,h(x,z),z); }
+  geo.computeVertexNormals();
+  const det=canvasTex(512,512,(x,w,hh)=>{ const im=x.createImageData(w,hh); const rr=rng(7); for(let i=0;i<w*hh;i++){ const v=110+(noise2((i%w)*.08,Math.floor(i/w)*.08)-.5)*40+(rr()-.5)*30; im.data.set([v,v,v*.97,255],i*4); } x.putImageData(im,0,0); });
+  det.wrapS=det.wrapT=THREE.RepeatWrapping; det.repeat.set(220,220); det.colorSpace=THREE.SRGBColorSpace;
+  const mat=new THREE.MeshStandardMaterial({color:0xb4b1ab,map:det,bumpMap:det,bumpScale:.05,roughness:1,metalness:0});
+  const mesh=new THREE.Mesh(geo,mat); mesh.receiveShadow=true;
+  // rocks: an instanced field, thinned out near the target
+  const rg=new THREE.IcosahedronGeometry(1,1); const rp=rg.attributes.position; for(let i=0;i<rp.count;i++){ const s=.75+.5*noise2(rp.getX(i)*3+9,rp.getY(i)*3+rp.getZ(i)); rp.setXYZ(i,rp.getX(i)*s,rp.getY(i)*s*.7,rp.getZ(i)*s); } rg.computeVertexNormals();
+  const n=lite?500:1400, rocks=new THREE.InstancedMesh(rg,new THREE.MeshStandardMaterial({color:0x7a7874,roughness:.95}),n); const M4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler();
+  for(let i=0;i<n;i++){ const d=8+Math.pow(r(),1.6)*420, a=r()*Math.PI*2, x=Math.cos(a)*d, z=Math.sin(a)*d, s=(.05+Math.pow(r(),4)*1.4)*Math.min(1,.25+d/60);
+    e.set(r()*3,r()*3,r()*3); q.setFromEuler(e); M4.compose(new THREE.Vector3(x,h(x,z)+s*.25,z),q,new THREE.Vector3(s,s,s)); rocks.setMatrixAt(i,M4); }
+  rocks.castShadow=rocks.receiveShadow=true;
+  return {mesh,rocks,h,craters:C}; }
+// distant horizon ring: from the LOLA elevation tiles when present (heights sampled around the site), otherwise procedural
+async function horizonRing(site,edgeH=0){ const seg=180, R0=960, R1=26000; const prof=new Float32Array(seg); let src='procedural';
+  const tile=await ldemAround(site).catch(()=>null);
+  for(let i=0;i<seg;i++){ const a=i/seg*Math.PI*2; let v;
+    if(tile){ const km=14; v=tile.sample(site.lat+Math.cos(a)*km/30.32, site.lon+Math.sin(a)*km/30.32/Math.max(.05,Math.cos(site.lat*DEG)))-tile.sample(site.lat,site.lon); src='LOLA'; }
+    else v=(fbm(Math.cos(a)*2+3,Math.sin(a)*2+1,4)-.45)*1800*(site.id==='a15'||site.id==='a17'?1.6:.6);
+    prof[i]=v; }
+  const geo=new THREE.BufferGeometry(), pos=[], idx=[];
+  for(let i=0;i<=seg;i++){ const a=i/seg*Math.PI*2, k=i%seg, hh=Math.max(prof[k],-400); pos.push(Math.cos(a)*R0,edgeH-8,Math.sin(a)*R0, Math.cos(a)*R1,hh*1.0,Math.sin(a)*R1); if(i<seg){ const b=i*2; idx.push(b,b+1,b+2,b+1,b+3,b+2); } }
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x57554f,roughness:1,side:THREE.DoubleSide})); m.receiveShadow=true; m.userData.src=src; return m; }
+// read the lossless elevation tile that holds a site (raw uint16 = R*256+G; metres = (raw-20000)*0.5)
+const LDEM={ cache:new Map() };
+async function ldemAround(site){ await Tex.init(); const idx=await fetch('assets/build/index.json').then(r=>r.ok?r.json():null).catch(()=>null); if(!idx) return null;
+  const tiles=idx.files.filter(f=>f.kind==='elevation-tile'); if(!tiles.length) return null;
+  const W=5760, H=2880, TW=1440, TH=720; const col=Math.floor(((site.lon+180)%360+360)%360/360*W), row=Math.min(H-1,Math.floor((90-site.lat)/180*H));
+  const key=`r${Math.floor(row/TH)}c${Math.floor(col/TW)}`; const f=tiles.find(t=>t.path.endsWith(key+'.png')); if(!f) return null;
+  let px=LDEM.cache.get(key); if(!px){ const b=await fetch('assets/'+f.path).then(r=>r.blob()); const bmp=await createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'});
+    const c=document.createElement('canvas'); c.width=bmp.width; c.height=bmp.height; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(bmp,0,0);
+    px={d:x.getImageData(0,0,c.width,c.height).data, r0:Math.floor(row/TH)*TH, c0:Math.floor(col/TW)*TW}; LDEM.cache.set(key,px); }
+  return { sample(lat,lon){ const cc=Math.floor(((lon+180)%360+360)%360/360*W)-px.c0, rr=Math.floor((90-lat)/180*H)-px.r0;
+      const x=THREE.MathUtils.clamp(cc,0,TW-1), y=THREE.MathUtils.clamp(rr,0,TH-1), i=(y*TW+x)*4; return ((px.d[i]*256+px.d[i+1])-20000)*.5; } }; }
+
+SIMS.mission = ({params}) => {
+  const preview=!!params.preview, lite=Tex.lowMem||matchMedia('(pointer: coarse)').matches&&(navigator.deviceMemory||4)<4;
+  const RM_=r=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RE=10, RMOON=RE*1737.4/6371, DIST=120, SHIP_K=.06;               // adjusted scale: Moon distance ÷5, ship ×~1,000,000
+  const sunDir=new THREE.Vector3(1,.25,.55).normalize();
+  /* ---------- space scene ---------- */
+  const space=new THREE.Scene(); space.background=new THREE.Color(0x02030a); space.add(starfield(3000,3200,11), milkyBand(3100));
+  const sunL=new THREE.DirectionalLight(0xfff4e6,3.2); sunL.position.copy(sunDir).multiplyScalar(100); space.add(sunL, new THREE.HemisphereLight(0x6a7da8,0x000000,.06));
+  const earth=buildBody('earth',RE,{}); space.add(earth.tiltG);
+  const moonPos=new THREE.Vector3(-.62,.1,-.78).normalize().multiplyScalar(DIST);
+  const moon=buildBody('moon',RMOON,{}); moon.tiltG.position.copy(moonPos); moon.spin=false; space.add(moon.tiltG);
+  { const d=moonPos.clone().negate().normalize(); moon.spinG.rotation.y=Math.atan2(-d.z,d.x); }   // tidally locked: 0°E faces Earth
+  const glowS=glowSprite(0xffe2a8,160); glowS.position.copy(sunDir).multiplyScalar(3000); space.add(glowS);
+  const ship=buildShip(); ship.scale.setScalar(SHIP_K); space.add(ship);
+  const orbitR=RE*1.09; let orbitA=0.6;
+  // route: a smooth arc from Earth orbit to lunar orbit; dashed line + a moving marker
+  let route=null, routeLine=null, curveLen=1;
+  function makeRoute(){ const p0=ship.position.clone(), p3=moonPos.clone().add(new THREE.Vector3().subVectors(p0,moonPos).normalize().multiplyScalar(RMOON*1.6));
+    const side=new THREE.Vector3().crossVectors(moonPos,UP).normalize().multiplyScalar(-22);
+    route=new THREE.CubicBezierCurve3(p0,p0.clone().add(new THREE.Vector3().subVectors(p0,earth.tiltG.position).normalize().multiplyScalar(18)).add(side),p3.clone().add(side.clone().multiplyScalar(.6)).add(new THREE.Vector3(0,9,0)),p3);
+    curveLen=route.getLength(); if(routeLine){ space.remove(routeLine); routeLine.geometry.dispose(); }
+    routeLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(route.getSpacedPoints(240)),new THREE.LineDashedMaterial({color:0x7fd4ff,dashSize:1.4,gapSize:.9,transparent:true,opacity:.85}));
+    routeLine.computeLineDistances(); space.add(routeLine); }
+  /* ---------- surface scene (built when a site is chosen) ---------- */
+  let surf=null;
+  async function buildSurface(site){ const S=new THREE.Scene(); S.background=new THREE.Color(0x000000);
+    const T=siteTerrain(site,lite); S.add(T.mesh,T.rocks);
+    const sl=new THREE.DirectionalLight(0xffffff,6.5), az=(site.id==='sp'?40:95)*DEG, el=site.sunEl*DEG;
+    const sd=new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)).normalize();  // -z is north
+    sl.position.copy(sd).multiplyScalar(300); sl.userData.dir=sd.clone(); sl.castShadow=!lite; sl.shadow.mapSize.set(lite?1024:2048,lite?1024:2048);
+    Object.assign(sl.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:10,far:900}); sl.shadow.bias=-.0004; sl.shadow.normalBias=.04;
+    const tgtO=new THREE.Object3D(); S.add(tgtO); sl.target=tgtO; S.add(sl, new THREE.HemisphereLight(0x9aa8c8,0x202020,.18));   // a little earthshine and light bounced off the ground
+    // Earth in the lunar sky, where it really is from this site (it barely moves: the Moon keeps one face to Earth)
+    const es=earthSkyFrom(site); es.el=Math.max(es.el,1.5); /* libration lifts Earth a little above the polar horizon at times */ const eb=buildBody('earth',380,{lite:true,noTex:true}); const ed=new THREE.Vector3(Math.sin(es.az*DEG)*Math.cos(es.el*DEG),Math.sin(es.el*DEG),-Math.cos(es.az*DEG)*Math.cos(es.el*DEG));
+    eb.tiltG.position.copy(ed).multiplyScalar(30000); S.add(eb.tiltG); Tex.attach(eb);
+    const sunSpr=glowSprite(0xfff2d0,1800); sunSpr.position.copy(sd).multiplyScalar(60000); S.add(sunSpr);
+    const target=new THREE.Mesh(new THREE.RingGeometry(5.5,6.2,48),new THREE.MeshBasicMaterial({color:0x5ff0a0,transparent:true,opacity:.7,depthWrite:false})); target.rotation.x=-Math.PI/2; target.position.y=T.h(0,0)+.15; S.add(target);
+    const hz=await horizonRing(site,T.h(950,0)); S.add(hz);
+    const dust=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(600*3),3)),new THREE.PointsMaterial({color:0xb5b0a8,size:.35,transparent:true,opacity:.6,depthWrite:false}));
+    dust.frustumCulled=false; S.add(dust); const dv=new Float32Array(600*3), dl=new Float32Array(600);
+    const ast=buildAstronaut(false), twin=buildAstronaut(true); ast.visible=twin.visible=false; S.add(ast,twin);
+    const fpTex=canvasTex(64,128,(x,w,h)=>{ x.fillStyle='rgba(0,0,0,0)'; x.clearRect(0,0,w,h); x.fillStyle='rgba(35,34,32,.75)'; x.beginPath(); x.ellipse(32,64,22,58,0,0,Math.PI*2); x.fill();
+      x.strokeStyle='rgba(90,88,84,.8)'; x.lineWidth=5; for(let y=16;y<120;y+=14){ x.beginPath(); x.moveTo(14,y); x.lineTo(50,y+6); x.stroke(); } });
+    const fpMat=new THREE.MeshStandardMaterial({map:fpTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,roughness:1});
+    const fpGeo=new THREE.PlaneGeometry(.16,.32); fpGeo.rotateX(-Math.PI/2); const prints=[];
+    surf={scene:S,T,site,sl,tgtO,target,dust,dv,dl,ast,twin,fpMat,fpGeo,prints,hz,es};
+    Tex.sky(S,.12); return surf; }
+  /* ---------- cockpit: a separate small scene drawn over the view, so the glass, frame and panel sit in front of everything ---------- */
+  const cock=new THREE.Scene(), cockCam=new THREE.PerspectiveCamera(60,1,.01,20); const cockL=new THREE.DirectionalLight(0xffffff,2.2), cabin=new THREE.PointLight(0xffe2b8,1.4,3,1.5); cabin.position.set(0,.35,-.3); cock.add(cockL,cabin,new THREE.AmbientLight(0x9aa6c4,.7));
+  const frameM=new THREE.MeshStandardMaterial({color:0x7a808c,metalness:.45,roughness:.5});
+  const fr=new THREE.Group(); cock.add(fr);
+  // window frame: a wall with a rounded window cut out, a raised rim and bolts (an original design, not a copy of any real cabin)
+  const rr=(x,y,w,h,r)=>{ const p=new THREE.Path(); p.moveTo(x+r,y); p.lineTo(x+w-r,y); p.quadraticCurveTo(x+w,y,x+w,y+r); p.lineTo(x+w,y+h-r); p.quadraticCurveTo(x+w,y+h,x+w-r,y+h); p.lineTo(x+r,y+h); p.quadraticCurveTo(x,y+h,x,y+h-r); p.lineTo(x,y+r); p.quadraticCurveTo(x,y,x+r,y); return p; };
+  const wall=new THREE.Shape(); wall.moveTo(-3,-3); wall.lineTo(3,-3); wall.lineTo(3,3); wall.lineTo(-3,3); wall.lineTo(-3,-3); wall.holes.push(rr(-.27,-.17,.54,.42,.07));
+  const wallM=new THREE.Mesh(new THREE.ExtrudeGeometry(wall,{depth:.04,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2,curveSegments:10}),frameM); wallM.position.z=-.94; fr.add(wallM);
+  for(const [x,y] of [[-.3,.28],[.3,.28],[-.3,-.2],[.3,-.2],[0,.3],[-.33,.05],[.33,.05]]){ const bt=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.012,8),frameM); bt.rotation.x=Math.PI/2; bt.position.set(x,y,-.885); fr.add(bt); }
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(.56,.44),new THREE.MeshStandardMaterial({color:0x9fc4ff,transparent:true,opacity:.07,metalness:1,roughness:.05,depthWrite:false})); glass.position.set(0,.04,-.93); fr.add(glass);
+  const instC=document.createElement('canvas'); instC.width=768; instC.height=256; const instT=new THREE.CanvasTexture(instC); instT.colorSpace=THREE.SRGBColorSpace;
+  const pnl=new THREE.Mesh(new THREE.BoxGeometry(1.6,.5,.12),[frameM,frameM,frameM,frameM,new THREE.MeshStandardMaterial({map:instT,emissive:0xffffff,emissiveMap:instT,emissiveIntensity:.6,roughness:.6}),frameM]);
+  pnl.position.set(0,-.3,-.78); pnl.rotation.x=-.6; pnl.scale.setScalar(.62); fr.add(pnl);
+  
+  function drawInst(d){ const x=instC.getContext('2d'), w=instC.width, h=instC.height; x.fillStyle='#0b0f16'; x.fillRect(0,0,w,h);
+    x.font='bold 30px system-ui,sans-serif'; const box=(i,lab,val,col)=>{ const X=12+i*188; x.fillStyle='#22304a'; x.fillRect(X,18,176,220); x.fillStyle='#8aa0c8'; x.font='22px system-ui,sans-serif'; x.fillText(lab,X+12,52);
+      x.fillStyle=col||'#7cf0b0'; x.font='bold 40px ui-monospace,monospace'; x.fillText(val,X+12,120); };
+    d.forEach((it,i)=>box(i,...it)); instT.needsUpdate=true; }
+  /* ---------- state ---------- */
+  const st={ mode:'orbit', cam:'out', warp:1, prog:0, site:null, alt:0, pos:new THREE.Vector3(), vel:new THREE.Vector3(), fuel:100, thr:0, assist:true, rcs:{x:0,z:0}, result:null,
+    walk:{x:0,z:0}, aPos:new THREE.Vector3(), aHead:0, step:0, jump:null, pred:null, v0:2, rec:[], recT:0, replay:null, thrOn:false, shot:null };
+  const follow=new THREE.Vector3(); const api={ scene:space, cam:{pos:[RE*1.6,RE*.5,RE*2.4],target:[0,0,0],min:RE*1.02,max:900}, loop:true, controls:{maxPolarAngle:Math.PI,rotateSpeed:.7},
+    surface:{c:new THREE.Vector3(),r:RE*.999}, follow:null, labels:[], state:st, onHud:null, preview, sky:.35, near:null };
+  api.labels=SITES.map(s=>({ text:s.n, dot:'#5ff0a0', big:true, visible:()=>st.mode==='lunar',
+    pos:v=>v.copy(moon.spinG.localToWorld(dirLL(s.lat,s.lon).multiplyScalar(RMOON*1.002))), n:v=>v.copy(moon.spinG.localToWorld(dirLL(s.lat,s.lon).multiplyScalar(RMOON*2))).sub(moon.spinG.localToWorld(dirLL(s.lat,s.lon).multiplyScalar(RMOON))).normalize(),
+    onTap:()=>api.chooseSite(s.id) }));
+  const emit=()=>api.onHud?.(st);
+  const setMode=m=>{ st.mode=m; emit(); };
+  const fade=(fn)=>{ const h=Stage.host, f=h&&document.createElement('div'); if(!f||RM_()){ fn(); return; } f.className='mfade'; h.appendChild(f);
+    requestAnimationFrame(()=>f.classList.add('on')); setTimeout(()=>{ fn(); f.classList.remove('on'); setTimeout(()=>f.remove(),450); },420); };
+  // actions the page's buttons call
+  api.plan=()=>{ if(st.mode!=='orbit') return; makeRoute(); setMode('route'); const mid=route.getPoint(.5);
+    if(!RM_()) Stage.fly(mid,mid.clone().add(new THREE.Vector3(0,70,40)),1800,RE*1.1); else { Stage.ctl.target.copy(mid); Stage.cam.position.copy(mid).add(new THREE.Vector3(0,70,40)); } };
+  api.burn=()=>{ if(st.mode!=='route') return; st.prog=0; setMode('cruise'); api.surface=null; };
+  api.setWarp=w=>{ st.warp=w; emit(); };
+  api.toggleCam=()=>{ st.cam=st.cam==='out'?'in':'out'; Stage.ctl.enabled=st.cam==='out'; emit(); };
+  api.chooseSite=id=>{ if(st.mode!=='lunar') return; st.recT=0; st.site=SITES.find(s=>s.id===id); setMode('loading');
+    buildSurface(st.site).then(()=>fade(()=>{ api.scene=surf.scene; st.pos.set(-55,320,70); st.vel.set(1.6,-14,-2.2); st.fuel=100; st.result=null; st.rec=[];
+      ship.removeFromParent(); ship.scale.setScalar(1); ship.rotation.set(0,0,0); ship.setLegs(1); surf.scene.add(ship); ship.position.copy(st.pos);
+      api.surface=null; api.near=.05; api.far=90000; Stage.ctl.minDistance=8; Stage.ctl.maxDistance=400; Stage.r.shadowMap.enabled=!lite;
+      Stage.cam.position.set(st.pos.x+40,st.pos.y+12,st.pos.z+60); Stage.ctl.target.copy(st.pos); api.follow=follow.copy(st.pos); setMode('descent'); })); };
+  api.thrust=on=>{ st.thrOn=!!on; }; api.setAssist=v=>{ st.assist=!!v; emit(); }; api.rcsSet=(x,z)=>{ st.rcs.x=x; st.rcs.z=z; };
+  api.retryLanding=()=>{ if(!surf) return; st.pos.set(-55,320,70); st.vel.set(1.6,-14,-2.2); st.fuel=100; st.result=null; st.rec=[]; ship.visible=true; surf.ast.visible=surf.twin.visible=false; setMode('descent'); };
+  api.exitShip=()=>{ if(st.mode!=='landed') return; const s=surf; s.ast.visible=true; st.aPos.set(ship.position.x+3.2,0,ship.position.z+1.5); st.aPos.y=s.T.h(st.aPos.x,st.aPos.z);
+    s.ast.position.copy(st.aPos); Stage.ctl.minDistance=2.5; Stage.ctl.maxDistance=80; Stage.fly(st.aPos.clone().setY(st.aPos.y+1.2),st.aPos.clone().add(new THREE.Vector3(5,3,7)),RM_()?1:1200,2.5);
+    api.follow=follow.copy(st.aPos).setY(st.aPos.y+1.1); setMode('walk'); };
+  api.walk=(x,z)=>{ st.walk.x=x; st.walk.z=z; };
+  api.openLab=()=>{ if(st.mode!=='walk'&&st.mode!=='lab') return; st.jump=null; st.pred=null; surf.twin.visible=true; surf.twin.position.set(st.aPos.x+2.2,surf.T.h(st.aPos.x+2.2,st.aPos.z),st.aPos.z); setMode('lab'); };
+  api.predict=p=>{ st.pred=p; emit(); };
+  api.setV0=v=>{ st.v0=v; emit(); };
+  api.jump=()=>{ if(st.mode!=='lab'||st.jump&&!st.jump.done) return; st.jump={t:0,v:st.v0,done:false,hM:0,hE:0,tE:null,tM:null}; emit(); };
+  api.leaveLab=()=>{ surf.twin.visible=false; setMode('walk'); };
+  api.backToOrbit=()=>fade(()=>{ restoreSpace(); setMode('orbit'); });
+  function restoreSpace(){ ship.removeFromParent(); ship.scale.setScalar(SHIP_K); ship.setLegs(0); ship.setThrust(0); ship.visible=true; space.add(ship);
+    api.scene=space; api.near=null; api.far=null; api.follow=null; api.surface={c:new THREE.Vector3(),r:RE*.999}; Stage.r.shadowMap.enabled=false; st.cam='out'; Stage.ctl.enabled=true;
+    if(routeLine){ space.remove(routeLine); routeLine=null; } Stage.ctl.minDistance=RE*1.02; Stage.ctl.maxDistance=900; Stage.home(); }
+  api._cock=cock;
+  api.dispose=()=>{ if(surf){ disposeTree(surf.scene); surf=null; } disposeTree(cock); instT.dispose(); if(Stage.r) Stage.r.shadowMap.enabled=false; };
+  api.recording=()=>st.rec;
+  /* ---------- per frame ---------- */
+  let lastT=0, hudT=0, instTk=0; const tmpQ=new THREE.Quaternion(), fwd=new THREE.Vector3();
+  api.update=(t,p,cam)=>{ const dt=Math.min(.1,Math.max(0,t-lastT)); lastT=t; const hours=t*.6;
+    earth.update(hours,sunDir,earth.octFor(cam)); moon.update(0,sunDir,moon.octFor(cam)); if(earth.clouds) earth.clouds.rotation.y=t*.012;
+    if(st.mode==='orbit'||st.mode==='route'){ orbitA+=dt*.18; const pp=new THREE.Vector3(Math.cos(orbitA)*orbitR,Math.sin(orbitA)*orbitR*.18,-Math.sin(orbitA)*orbitR);
+      fwd.copy(pp).sub(ship.position).normalize(); ship.position.copy(pp); if(fwd.lengthSq()>0) ship.quaternion.setFromUnitVectors(UP,fwd); ship.setThrust(0); }
+    if(st.mode==='cruise'){ st.prog=Math.min(1,st.prog+dt*st.warp/40); const k=ease(st.prog); ship.position.copy(route.getPointAt(k)); fwd.copy(route.getTangentAt(Math.min(.999,k))).normalize();
+      tmpQ.setFromUnitVectors(UP,fwd); ship.quaternion.slerp(tmpQ,.2); ship.setThrust(st.prog<.06||st.prog>.94?.8:0);
+      api.follow=follow.copy(ship.position); if(Stage.ctl.minDistance>2) Stage.ctl.minDistance=.6;
+      if(st.prog>=1){ setMode('lunar'); api.follow=null; Stage.ctl.minDistance=RMOON*1.05; if(!RM_()) Stage.fly(moonPos,moonPos.clone().add(new THREE.Vector3().subVectors(earth.tiltG.position,moonPos).normalize().multiplyScalar(RMOON*3.2)).add(new THREE.Vector3(0,RMOON*.9,0)),1600);
+        else { Stage.ctl.target.copy(moonPos); Stage.cam.position.copy(moonPos).add(new THREE.Vector3(RMOON*2,RMOON,RMOON*2)); } st.cam='out'; Stage.ctl.enabled=true; api.surface={c:moonPos,r:RMOON*.999}; } }
+    if(st.mode==='lunar'||st.mode==='loading'){ orbitA+=dt*.5; const r=RMOON*1.35; ship.position.set(moonPos.x+Math.cos(orbitA)*r,moonPos.y+Math.sin(orbitA*.5)*r*.2,moonPos.z-Math.sin(orbitA)*r);
+      fwd.set(-Math.sin(orbitA),0,-Math.cos(orbitA)); ship.quaternion.setFromUnitVectors(UP,fwd); }
+    if(surf&&api.scene===surf.scene) surfaceStep(dt,cam);
+    // cockpit camera rides with the ship
+    const inCock=st.cam==='in'&&(st.mode==='cruise'||st.mode==='descent'); if(st.mode!=='replay') ship.visible=!inCock;   // the cockpit frame is drawn on top instead
+    if(inCock){ const q=ship.quaternion;
+      if(st.mode==='cruise'){ cam.position.copy(ship.position).add(new THREE.Vector3(0,5.1*SHIP_K,0).applyQuaternion(q)); cam.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2)); }
+      else { cam.position.copy(ship.position).add(new THREE.Vector3(0,4.2,1.2)); cam.quaternion.setFromEuler(new THREE.Euler(-.42,0,0)); }
+      Stage.ctl.target.copy(cam.position).add(new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion)); }
+    if((t-instTk)>.2){ instTk=t; if(st.cam==='in') drawInst(instRows()); }
+    if(st.shot) shotStep(dt,cam);
+    if(t-hudT>.12){ hudT=t; emit(); } };
+  api.postRender=(r,cam)=>{ if(st.cam!=='in'||!(st.mode==='cruise'||st.mode==='descent')) return;
+    cockCam.aspect=cam.aspect; cockCam.fov=cam.fov; cockCam.updateProjectionMatrix();
+    const sd=(api.scene===space?sunDir:surf.sl.userData.dir).clone().applyQuaternion(cam.quaternion.clone().invert()); cockL.position.copy(sd);
+    const ac=r.autoClear; r.autoClear=false; r.clearDepth(); r.render(cock,cockCam); r.autoClear=ac; };
+  const _pr=api.postRender; api.postRender=(r,cam)=>{ _pr(r,cam); api.recDraw?.(); };
+  // the camera must not snap back to the orbit target while in the cockpit
+  api.onUserMove=()=>{};
+  function instRows(){ if(st.mode==='cruise'){ const left=(1-st.prog)*384400; return [[tx(['剩余距离','To go']),fmtN(left)+' km'],[tx(['速度','Speed']),(st.prog<.06?10.8:st.prog>.94?2.4:1.1).toFixed(1)+' km/s'],[tx(['用时','Time']),(st.prog*3).toFixed(1)+tx([' 天',' d'])],[tx(['加速','Warp']),st.warp+'×','#ffd27a']]; }
+    const h=st.pos.y-(surf?surf.T.h(st.pos.x,st.pos.z):0)-2.75; return [[tx(['高度','Altitude']),Math.max(0,h).toFixed(0)+' m'],[tx(['垂直速度','Vert. speed']),st.vel.y.toFixed(1)+' m/s',Math.abs(st.vel.y)>4?'#ff8a7a':'#7cf0b0'],[tx(['燃料','Fuel']),st.fuel.toFixed(0)+'%',st.fuel<20?'#ff8a7a':'#7cf0b0'],[tx(['水平','Drift']),Math.hypot(st.vel.x,st.vel.z).toFixed(1)+' m/s']]; }
+  function surfaceStep(dt,cam){ const s=surf, T=s.T;
+    if(st.mode==='descent'){ const g=MPHYS.gM; const ground=T.h(st.pos.x,st.pos.z), h=st.pos.y-ground-2.75;
+      let thr=st.thrOn?1:0; if(st.assist){ const want=-Math.max(1.2,Math.min(9,h/9)); thr=THREE.MathUtils.clamp((want-st.vel.y)*.9+g/4.2,0,1); if(st.thrOn) thr=1; }
+      if(st.fuel<=0) thr=0; st.thr=thr; const a=4.2*thr; st.fuel=Math.max(0,st.fuel-thr*dt*1.6-(Math.abs(st.rcs.x)+Math.abs(st.rcs.z))*dt*.3);
+      st.vel.y+=(a-g)*dt; st.vel.x+=st.rcs.x*.9*dt; st.vel.z+=st.rcs.z*.9*dt;
+      if(st.assist&&!st.rcs.x&&!st.rcs.z&&st.fuel>0){ const tt=Math.max(4,h/Math.max(1.5,-st.vel.y));     // steer gently toward the green target ring
+        st.vel.x+=THREE.MathUtils.clamp((-st.pos.x/tt-st.vel.x)*.8,-.9,.9)*dt; st.vel.z+=THREE.MathUtils.clamp((-st.pos.z/tt-st.vel.z)*.8,-.9,.9)*dt; }
+      st.pos.addScaledVector(st.vel,dt); ship.position.copy(st.pos); ship.setThrust(thr); ship.rotation.set(-st.vel.z*.02,0,st.vel.x*.02);
+      st.recT+=dt; if(st.rec.length<6000) st.rec.push([st.recT,st.pos.x,st.pos.y,st.pos.z,thr]);
+      api.follow=follow.copy(st.pos); s.tgtO.position.copy(st.pos); s.sl.position.copy(st.pos).addScaledVector(s.sl.userData.dir,300);
+      dustStep(dt,h,thr);
+      const nh=st.pos.y-T.h(st.pos.x,st.pos.z)-2.75;
+      if(nh<=0){ st.pos.y=T.h(st.pos.x,st.pos.z)+2.75; ship.position.copy(st.pos); const vv=Math.abs(st.vel.y), vh=Math.hypot(st.vel.x,st.vel.z), off=Math.hypot(st.pos.x,st.pos.z);
+        st.result={vv,vh,off,grade:vv<=2&&vh<=1?'soft':vv<=4&&vh<=2?'hard':'crash'}; ship.setThrust(0); st.vel.set(0,0,0);
+        if(st.result.grade==='crash'){ ship.rotation.z=.5; setMode('crashed'); } else { ship.rotation.set(0,0,0); Passport.stamp('moon-landing',st.site.id); setMode('landed'); } } }
+    else if(st.mode==='landed'||st.mode==='crashed') dustStep(dt,10,0);
+    if(st.mode==='walk'||st.mode==='lab'){ const a=s.ast; let mv=false;
+      if(st.mode==='walk'&&(st.walk.x||st.walk.z)){ const yaw=Math.atan2(cam.position.x-st.aPos.x,cam.position.z-st.aPos.z); const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)), rt=new THREE.Vector3(-f.z,0,f.x);
+        const d=f.multiplyScalar(-st.walk.z).add(rt.multiplyScalar(st.walk.x)); if(d.lengthSq()>0){ d.normalize(); const sp=1.3; st.aPos.addScaledVector(d,sp*dt); st.aHead=Math.atan2(d.x,d.z); mv=true;
+          const prev=st.step; st.step+=sp*dt; if(Math.floor(st.step/.75)!==Math.floor(prev/.75)) footprint(st.aPos,st.aHead,Math.floor(st.step/.75)%2); } }
+      const gy=T.h(st.aPos.x,st.aPos.z); let y=gy;
+      if(st.mode==='lab'&&st.jump){ const J=st.jump; J.t+=dt; const zM=J.v*J.t-.5*MPHYS.gM*J.t*J.t, zE=J.v*J.t-.5*MPHYS.gE*J.t*J.t;
+        J.hM=Math.max(J.hM,zM); J.hE=Math.max(J.hE,zE); if(zE<=0&&J.t>.05&&J.tE==null) J.tE=MPHYS.air(J.v,MPHYS.gE); if(zM<=0&&J.t>.05&&J.tM==null){ J.tM=MPHYS.air(J.v,MPHYS.gM); J.done=true; Passport.stamp('moon-jump'); emit(); }
+        y=gy+Math.max(0,J.done?0:zM); s.twin.position.y=T.h(s.twin.position.x,s.twin.position.z)+Math.max(0,J.tE!=null?0:zE); }
+      a.position.set(st.aPos.x,y,st.aPos.z); a.rotation.y=st.aHead; a.pose(st.step*4.2,mv?.55:0); s.twin.rotation.y=st.aHead;
+      api.follow=follow.set(st.aPos.x,y+1.1,st.aPos.z); s.tgtO.position.copy(st.aPos); s.sl.position.copy(st.aPos).addScaledVector(s.sl.userData.dir,300); } }
+  function dustStep(dt,h,thr){ const s=surf, P=s.dust.geometry.attributes.position, A=P.array; const on=thr>.05&&h<28;
+    for(let i=0;i<600;i++){ if(s.dl[i]<=0){ if(on&&Math.random()<thr*.5){ const a=Math.random()*Math.PI*2, sp=6+Math.random()*10*(1-h/30);
+          A[i*3]=st.pos.x; A[i*3+1]=s.T.h(st.pos.x,st.pos.z)+.2; A[i*3+2]=st.pos.z; s.dv.set([Math.cos(a)*sp,.4+Math.random()*1.2,Math.sin(a)*sp],i*3); s.dl[i]=1+Math.random()*1.2; } else { A[i*3+1]=-1e4; continue; } }
+      s.dl[i]-=dt; A[i*3]+=s.dv[i*3]*dt; A[i*3+1]+=s.dv[i*3+1]*dt; A[i*3+2]+=s.dv[i*3+2]*dt; s.dv[i*3+1]-=MPHYS.gM*dt; }   // no air: dust flies on straight, falling arcs
+    P.needsUpdate=true; s.dust.material.opacity=on?.6:Math.max(0,s.dust.material.opacity-dt*.4); }
+  function footprint(p,head,side){ const s=surf; const m=new THREE.Mesh(s.fpGeo,s.fpMat); const off=side?.12:-.12;
+    m.position.set(p.x+Math.cos(head)*off,s.T.h(p.x,p.z)+.012,p.z-Math.sin(head)*off); m.rotation.y=head; s.scene.add(m); s.prints.push(m);
+    if(s.prints.length>400){ const o=s.prints.shift(); s.scene.remove(o); } }
+  api.tap=(ndc,cam)=>{ if(preview){ goHash('#mission'); return; } if(st.mode!=='orbit') return; const rc=new THREE.Raycaster(); rc.setFromCamera(ndc,cam); if(rc.intersectObject(moon.mesh).length) api.plan(); };
+
+  /* ---------- creator mode shots: scripted camera + caption timeline ---------- */
+  api.groundAt=(x,z)=>surf?surf.T.h(x,z):0;
+  api.canShot=k=>k==='earth'?api.scene===space:k==='earthrise'?true:k==='landing'?!!surf&&st.rec.length>20&&(st.mode==='landed'||st.mode==='walk'||st.mode==='lab'):k==='jump'?!!surf&&(st.mode==='lab'||st.mode==='walk')&&!!Passport.get()['moon-jump']:false;
+  const SCRIPT={ earth:[[0,'地球：云层在大气中流动','Earth: clouds drift through a thin layer of air'],[5,'夜里，城市的灯光亮起','On the night side, city lights come on'],[9,'那颗灰色的小球是月球（距离已缩短）','The small grey ball is the Moon (distance shortened)']],
+    earthrise:[[0,'从月球上看，地球挂在天边','Seen from the Moon, Earth hangs above the horizon'],[6,'月球总是用同一面对着地球','The Moon always keeps the same face toward Earth']],
+    landing:[[0,'着陆回放','Landing replay'],[4,'发动机推力抵消月球重力，飞船慢慢下降','Engine thrust balances the Moon\'s gravity, so the ship sinks slowly'],[9,'没有空气，尘土沿着直直的弧线飞出','With no air, dust flies out in clean, straight arcs']],
+    jump:[[0,'同样的起跳速度','The same jump speed'],[3,'月球：跳得高约 6 倍、腾空久约 6 倍','On the Moon: about 6 times higher and 6 times longer'],[8,'因为月球重力只有地球的 1/6','Because the Moon\'s gravity is 1/6 of Earth\'s']] };
+  const shotLen={earth:13,earthrise:11,landing:0,jump:10};
+  api.shot=(k,cap,end)=>{ if(!k){ if(st.shot){ st.shot=null; if(Stage.cam.fov!==50){ Stage.cam.fov=50; Stage.cam.updateProjectionMatrix(); } Stage.ctl.enabled=st.cam==='out'; if(st.replayFrom){ st.mode=st.replayFrom; st.replayFrom=null; ship.position.copy(st.pos); ship.setThrust(0); emit(); } } return; }
+    if(!api.canShot(k)) return; st.cam='out'; st.shot={k,t:0,cap,end,ci:-1,len:k==='landing'?st.rec[st.rec.length-1][0]+2:shotLen[k]}; Stage.ctl.enabled=false; Stage.flight=null;
+    if(k==='landing'){ st.replayFrom=st.mode; st.mode='replay'; ship.visible=true; }
+    if(k==='jump'){ if(st.mode!=='lab') api.openLab(); st.jump=null; setTimeout(()=>api.jump(),1200); } emit(); };
+  function shotStep(dt,cam){ const S=st.shot; S.t+=dt; const sc=SCRIPT[S.k]; let ci=-1; sc.forEach((c,i)=>{ if(S.t>=c[0]) ci=i; }); if(ci!==S.ci){ S.ci=ci; if(ci>=0) S.cap?.(sc[ci][1],sc[ci][2]); }
+    const u=Math.min(1,S.t/S.len);
+    if(S.k==='earth'){ const a=.4+u*1.1, d=RE*(2.1+u*u*5.5); cam.position.set(Math.cos(a)*d,RE*(.35+u*.9),Math.sin(a)*d); Stage.ctl.target.set(0,0,0).lerp(moonPos,u*u*.35); cam.lookAt(Stage.ctl.target); }
+    else if(S.k==='earthrise'){ if(api.scene===space){ const dE=moonPos.clone().negate().normalize(), sd=new THREE.Vector3().crossVectors(dE,UP).normalize(), a=-.12+u*.2;
+        cam.position.copy(moonPos).add(sd.clone().multiplyScalar(Math.cos(a)).add(dE.clone().multiplyScalar(Math.sin(a))).multiplyScalar(RMOON*1.012)); Stage.ctl.target.set(0,0,0); cam.lookAt(0,0,0); }
+      else { const e=surf.es, dir=new THREE.Vector3(Math.sin(e.az*DEG),0,-Math.cos(e.az*DEG)), side=new THREE.Vector3(-dir.z,0,dir.x); const base=st.mode==='walk'||st.mode==='lab'?st.aPos:ship.position;
+        cam.fov=22; cam.updateProjectionMatrix(); cam.position.copy(base).addScaledVector(side,14).addScaledVector(dir,-8-u*4).add(new THREE.Vector3(0,1.2+u*1.4,0)); cam.position.y=Math.max(cam.position.y,surf.T.h(cam.position.x,cam.position.z)+1.2);
+        Stage.ctl.target.copy(cam.position).add(new THREE.Vector3(Math.sin(e.az*DEG)*Math.cos(e.el*DEG),Math.sin(e.el*DEG)*.85,-Math.cos(e.az*DEG)*Math.cos(e.el*DEG)).multiplyScalar(50)); cam.lookAt(Stage.ctl.target); } }
+    else if(S.k==='landing'){ const R=st.rec; let j=0; while(j<R.length-1&&R[j+1][0]<S.t) j++; const f=R[j]; ship.position.set(f[1],f[2],f[3]); ship.setThrust(f[4]);
+      if(surf){ st.pos.copy(ship.position); dustStep(dt,ship.position.y-surf.T.h(f[1],f[3])-2.75,f[4]); }
+      const gx=30, gz=24; cam.position.set(gx,surf.T.h(gx,gz)+2.2,gz); Stage.ctl.target.copy(ship.position); cam.lookAt(ship.position); }
+    else if(S.k==='jump'){ const p=st.aPos; cam.position.set(p.x+1.1,surf.T.h(p.x,p.z)+1.3,p.z+6.5); Stage.ctl.target.set(p.x+1.1,surf.T.h(p.x,p.z)+1.4,p.z); cam.lookAt(Stage.ctl.target); }
+    if(S.t>=S.len){ const e=S.end; api.shot(null); e?.(); } }
+  return api; };
+
+/* ----- mission passport: stamps saved on this device ----- */
+const Passport={ get(){ return store.get('s360.passport',{})||{}; },
+  stamp(k,extra){ const p=this.get(); if(!p[k]) p[k]={at:new Date().toISOString().slice(0,10),...(extra?{site:extra}:{})}; store.set('s360.passport',p); },
+  list(){ const p=this.get(); return [['moon-landing','🛬',['月球着陆','Moon landing']],['moon-jump','🦘',['月球跳跃实验','Moon jump experiment']]].map(([k,i,n])=>({k,i,n,done:!!p[k],at:p[k]?.at})); } };
 /* ---------- 1. Planet orbits ---------- */
 SIMS.orbits = () => {
   const scene=new THREE.Scene(); scene.background=new THREE.Color(0x03040a); scene.add(starfield());
@@ -1887,7 +2370,7 @@ SIMS.scale = () => {
 
 /* ================= router + pages ================= */
 const TABS=[['home','🏠'],['explore','🪐'],['deep','🌌'],['labs','🧪'],['more','🔭']];
-const TAB_OF={map:'more',history:'more',practice:'more'};
+const TAB_OF={map:'more',history:'more',practice:'more',mission:'home'};
 let lastPage='home', state={ mapCat:null, histCat:null, q:'', quiz:0, picked:null, mapFocus:null, exView:0, exSpeed:1, deepView:0 };
 function parseHash(){ const h=location.hash.replace(/^#\/?/,'').replace(/^d\//,'d-')||'home';
   let m=h.match(/^d-([\w]+)$/); if(m) return ['d',m[1]]; m=h.match(/^b-([\w]+)$/); if(m) return ['b',m[1]]; return [h,null]; }
@@ -1895,7 +2378,11 @@ function route(){ const [page,arg]=parseHash(); closePop();
   if(page==='d'&&ITEMS[arg]){ closeBody(true); if(document.getElementById('view').dataset.page!==lastPage) renderPage(lastPage,true); openSheet(arg); return; }
   if(page==='b'&&BODIES[arg]){ closeSheet(true); if(document.getElementById('view').dataset.page!==lastPage) renderPage(lastPage,true); openBody(arg); return; }
   closeSheet(); closeBody(); lastPage=PAGES[page]?page:'home'; renderPage(lastPage); }
-function rerender(){ const [page,id]=parseHash(); if(page==='d'&&ITEMS[id]){ renderPage(lastPage,true); openSheet(id); } else if(page==='b'&&BODIES[id]){ renderPage(lastPage,true); openBody(id,true); } else renderPage(lastPage); }
+function rerender(){ const [page,id]=parseHash();
+  if(lastPage==='mission'&&page==='mission'&&Stage.sim?.state&&GL){ const v=document.getElementById('view'); v.querySelector('h1').innerHTML='🚀 '+t(MT.title);
+    v.querySelector('.mtags').innerHTML=t(MT.tags); v.querySelector('.mctl+.note').innerHTML=t(MT.keys); v.querySelector('h2').innerHTML='🛂 '+t(MT.pass);
+    document.getElementById('tabbar').querySelectorAll('a').forEach((a,i)=>{ a.lastChild.textContent=''; a.innerHTML=`<span>${TABS[i][1]}</span>${t(UI[TABS[i][0]])}`; });
+    mstate.sig=''; onMissionHud(Stage.sim.state); return; } if(page==='d'&&ITEMS[id]){ renderPage(lastPage,true); openSheet(id); } else if(page==='b'&&BODIES[id]){ renderPage(lastPage,true); openBody(id,true); } else renderPage(lastPage); }
 function renderPage(p,noMount){ const v=document.getElementById('view'); v.dataset.page=p; v.innerHTML=PAGES[p]();
   const on=TAB_OF[p]||p;
   document.getElementById('tabbar').innerHTML=TABS.map(([k,i])=>`<a href="#${k}" class="${k===on?'on':''}"${k===on?' aria-current="page"':''}><span>${i}</span>${t(UI[k])}</a>`).join('');
@@ -1925,7 +2412,8 @@ const planetRows=()=>SOL_ORDER.slice(1).map(id=>{ const B=BODIES[id], F=Object.f
 const PAGES={
   home(){ return `
     <div class="stage" id="hero">${stageTools()}</div>
-    <div class="herobar"><div><b>${t(UI.explore)}</b><div class="note">${t(UI.hint)}</div></div><a class="btn" href="#explore">${t(UI.enter)}</a></div>
+    <div class="herobar"><div><b>🚀 ${t(MT.title)}</b><div class="note">${t(['从地球轨道飞到月球、亲手着陆，再做一次跳跃实验','Fly from Earth orbit to the Moon, land it yourself, then try a jump experiment'])}</div></div><a class="btn" href="#mission">${t(['出发 ›','Start ›'])}</a></div>
+    <div class="row" style="margin:6px 0 0"><a class="chip" href="#explore">🪐 ${t(UI.explore)}</a></div>
     <div id="pwaHome">${pwaBox(true)}</div>
     <p>${t(UI.intro)}</p>
     <h2>☀️ ${t(UI.solar)}</h2><div class="grid">${SOL_ORDER.map(bodyCard).join('')}</div>
@@ -1950,7 +2438,9 @@ const PAGES={
     ${Object.entries(CATS).filter(([c])=>LAB_ORDER.some(id=>ITEMS[id].cat===c)).map(([c,cat])=>`<h2><span style="color:${cat.color}">●</span> ${t(cat.name)}</h2>
       <div class="grid">${LAB_ORDER.filter(id=>ITEMS[id].cat===c).map(labCard).join('')}</div>`).join('')}
     <p class="note">${t(UI.illus)}</p>`; },
-  more(){ return `<h1>${t(UI.more)}</h1><div id="pwaMore">${pwaBox(false)}</div><div class="grid">
+  more(){ return `<h1>${t(UI.more)}</h1><div id="pwaMore">${pwaBox(false)}</div>
+    <div class="card"><label class="row" style="margin:0"><input type="checkbox" id="lowmem" ${Tex.lowMem?'checked':''}> <b>${t(MT.lowmem)}</b></label><div class="note">${t(MT.lowmemD)}</div><div class="note" id="texinfo"></div></div>
+    <h2>🛂 ${t(MT.pass)}</h2><div class="grid">${passHTML()}</div><div class="grid" style="margin-top:12px">
     <a class="card stripe" href="#history"><b>📜 ${t(UI.history)}</b><div class="note">${t(['从巨石阵到旅行者 1 号的时间线','A timeline from Stonehenge to Voyager 1'])}</div></a>
     <a class="card stripe" href="#map"><b>🌍 ${t(UI.map)}</b><div class="note">${t(['在地球仪上看这些事件发生在哪里','See where on Earth each event happened'])}</div></a>
     <a class="card stripe" href="#practice"><b>🔭 ${t(UI.practice)}</b><div class="note">${t(['观星装备清单和小测验','Stargazing kit checklist and a quiz'])}</div></a></div>
@@ -1973,7 +2463,7 @@ const PAGES={
       ${order.map(i=>`<button class="chip ${state.picked==null?'':i===0?'ok':state.picked===i?'no':''}" data-a="${i}" ${state.picked!=null?'disabled':''}>${t(qz.a[i])}</button>`).join('')}
       ${state.picked!=null?`<p>${t(qz.why)}</p><button class="btn" id="nextQ">${t(UI.next)}</button>`:''}</div>`; },
 };
-PAGES.home.after=v=>{ if(Stage.mount(v.querySelector('#hero'),'__explore',{},{controls:true,speed:7})) wireTools(v.querySelector('#hero')); };
+PAGES.home.after=v=>{ missionKeys(false); if(Stage.mount(v.querySelector('#hero'),'mission',{preview:true},{controls:true})) wireTools(v.querySelector('#hero')); };
 PAGES.explore.after=v=>{ const ok=Stage.mount(v.querySelector('#ex'),'__explore',{},{controls:true,speed:EXSPEED[state.exSpeed][0]}); if(!ok) return; wireTools(v.querySelector('#ex'));
   if(state.exView) Stage.sim.setView(state.exView,Stage);
   v.querySelector('#exv').onclick=e=>{ const b=e.target.closest('[data-i]'); if(!b) return; state.exView=+b.dataset.i; Stage.sim.setView(state.exView,Stage); press(v.querySelector('#exv'),b); };
@@ -2109,7 +2599,7 @@ const BTAB={
     ${par?`<p><a class="chip" href="#b-${B.parent}">${t(UI.parentOf)} ${par.emoji} ${t(par.name)} ›</a></p>`:''}
     <h3>${t(UI.keyF)}</h3>${factGrid(B)}
     ${B.form?`<h3>${t(UI.formed)}</h3><p>${t(B.form)}</p>`:''}
-    ${B.inside?`<h3>${t(UI.inside)}</h3><p>${t(B.inside)}</p>`:''}
+    ${B.inside?`<h3>${t(UI.inside)}</h3><p>${t(B.inside)}</p><p class="note">${t(['内部分层是根据引力、地震波和模型推断的，剖面图是示意。','The layers inside are inferred from gravity, seismic and model data; the cutaway is an illustration.'])}</p>`:''}
     ${B.layers?`<h3>${t(UI.layersT)}</h3><div class="layers">${B.layers.map(([n,c])=>`<div><i style="background:${c}"></i>${t(n)}</div>`).join('')}</div>`:''}
     ${B.features?.length?`<h3>${t(UI.feat)}</h3><div class="refs">${B.features.filter(f=>!f.ring).map((f,i)=>`<button class="card" data-feat="${i}"><b>📍 ${t(f.n)}</b><div class="note">${t(f.d)}</div></button>`).join('')}</div>`:''}
     ${B.dyk?.length?`<h3>${t(UI.facts)}</h3><div class="row">${B.dyk.map(f=>`<span class="chip" style="white-space:normal">${t(f)}</span>`).join('')}</div>`:''}
@@ -2163,6 +2653,162 @@ function openBody(id,keepTab){ const B=BODIES[id], s=document.getElementById('bs
 function closeBody(keepStage){ const s=document.getElementById('bsheet'); if(s.hidden) return; s.hidden=true; s.innerHTML=''; delete s.dataset.id;
   document.body.style.overflow=''; if(!keepStage) Stage.unmount(); }
 
+/* ================= Moon mission page ================= */
+const MT={ title:['登月任务','Moon mission'], tags:['距离按比例缩小 · 旅行加速 · 艺术模拟','Adjusted scale · Accelerated travel · Artistic simulation'],
+  orbit:['你在地球轨道上。点一下月球，或按“规划航线”。','You are in Earth orbit. Tap the Moon, or press Plan route.'], plan:['规划去月球的航线','Plan route to the Moon'],
+  route:['航线：约 384,400 公里。真实飞行约 3 天，这里约 40 秒。','Route: about 384,400 km. The real trip takes about 3 days; here it takes about 40 seconds.'], burn:['点火出发','Start the engine burn'],
+  cruise:['飞往月球中','On the way to the Moon'], slow:['慢速','Slow'], normal:['正常','Normal'], fast:['快速','Fast'],
+  camIn:['驾驶舱视角','Cockpit view'], camOut:['外部视角','Outside view'],
+  lunar:['已进入月球轨道。点绿色标签选择着陆点：','In lunar orbit. Tap a green label to choose where to land:'], loading:['正在准备着陆点…','Preparing the landing site…'],
+  descent:['下降中：按住“点火”减速，速度低于 2 m/s 时着陆最安全。','Descending: hold Fire engine to slow down. Touching down below 2 m/s is safest.'],
+  fire:['按住点火','Hold to fire engine'], assist:['自动减速','Landing assist'],
+  soft:['平稳着陆！','Soft landing!'], hard:['着陆有点重，但飞船完好。','A hard landing, but the ship is fine.'], crash:['太快了，飞船翻倒了。再试一次吧。','Too fast. The ship tipped over. Try again.'],
+  out:['走出飞船','Step outside'], retry:['重新着陆','Try the landing again'], walk:['用方向键走一走，看看自己的脚印。','Use the arrows to walk around and look at your footprints.'],
+  lab:['跳跃实验','Jump experiment'], back:['返回地球轨道','Back to Earth orbit'],
+  q:['同样起跳，在哪里腾空更久？','Where will the same jump take longer?'], earth:['地球','Earth'], moon:['月球','Moon'], same:['一样久','The same'],
+  v0:['起跳速度','Jump speed'], jump:['起跳！','Jump!'], again:['再跳一次','Jump again'], done:['完成实验','Finish'],
+  twin:['蓝色的影子按地球重力跳','The blue twin jumps with Earth gravity'],
+  explain:['同样的起跳速度 v：高度 h = v²/(2g)，腾空时间 t = 2v/g。月球重力约是地球的 1/6，所以在月球上跳得高约 6 倍、腾空久约 6 倍。体重和穿什么都不影响这个结果。',
+    'With the same upward speed v: height h = v²/(2g) and time in the air t = 2v/g. The Moon\'s gravity is about 1/6 of Earth\'s, so on the Moon you go about 6 times higher and stay up about 6 times longer. Your weight and your suit don\'t change this.'],
+  right:['预测正确！','Your prediction was right!'], wrong:['再想想：重力越弱，下落越慢。','Think again: weaker gravity pulls you down more slowly.'],
+  pass:['任务护照','Mission passport'], stamp:['获得印章','Stamp earned'], keys:['键盘：空格 点火 · 方向键或 WASD 移动 · C 切换视角 · J 起跳 · Enter 下一步','Keyboard: Space fires the engine · Arrows or WASD move · C switches view · J jumps · Enter goes to the next step'],
+  creator:['🎬 创作模式','🎬 Creator mode'], h:['高度','Height'], t:['腾空','Air time'], alt:['高度','Altitude'], vs:['垂直速度','Vertical speed'], fuel:['燃料','Fuel'],
+  lowmem:['省内存模式','Low-memory mode'], lowmemD:['只用 2K 贴图，不画阴影，地形更简单。适合旧手机。','Uses 2K maps only, no shadows and simpler terrain. Good for older phones.'],
+  maps:['真实地图贴图','Real map textures'] };
+const SHOTS={ earth:['地球：云在转动','Earth: moving clouds'], earthrise:['月平线上的地球','Earth over the lunar horizon'], landing:['着陆回放','Landing replay'], jump:['跳跃对比','Jump comparison'] };
+const mstate={ sig:'', keys:null, rec:null };
+PAGES.mission=()=>GL?`<h1>🚀 ${t(MT.title)}</h1>
+  <div class="stage tall" id="ms">${stageTools()}<div class="mtags">${t(MT.tags)}</div><div class="mhud" id="mhud"></div><div class="mcap" id="mcap" hidden></div></div>
+  <div class="mctl" id="mctl"></div><p class="note">${t(MT.keys)}</p><div id="mcre"></div><h2>🛂 ${t(MT.pass)}</h2><div class="grid" id="mpass">${passHTML()}</div>`
+  :`<h1>🚀 ${t(MT.title)}</h1><p class="note">${t(UI.noGL)}</p><canvas id="m2d" width="720" height="540" class="m2d"></canvas><div class="mctl" id="m2c"></div>
+    <h2>🛂 ${t(MT.pass)}</h2><div class="grid" id="mpass">${passHTML()}</div>`;
+function passHTML(){ return Passport.list().map(s=>`<div class="card stamp ${s.done?'on':''}"><span class="si">${s.i}</span><b>${t(s.n)}</b><div class="note">${s.done?t(MT.stamp)+' · '+s.at:'—'}</div></div>`).join(''); }
+const hold=(id,on,off)=>`data-hold="${id}"`;
+function mControls(s){ const A=Stage.sim; const B=(id,l,cls='')=>`<button class="btn ${cls}" data-m="${id}">${t(l)}</button>`, C=(id,l,on)=>`<button class="chip ${on?'on':''}" data-m="${id}">${t(l)}</button>`;
+  const pad=`<div class="dpad"><button data-hold="up" aria-label="↑">▲</button><button data-hold="left" aria-label="←">◀</button><button data-hold="down" aria-label="↓">▼</button><button data-hold="right" aria-label="→">▶</button></div>`;
+  const cam=C('cam',s.cam==='in'?MT.camOut:MT.camIn,false), cre=C('creator',MT.creator,false);
+  switch(s.mode){
+    case 'orbit': return `<p>${t(MT.orbit)}</p><div class="row">${B('plan',MT.plan)} ${cre}</div>`;
+    case 'route': return `<p>${t(MT.route)}</p><div class="row">${B('burn',MT.burn)}</div>`;
+    case 'cruise': return `<p>${t(MT.cruise)}</p><div class="prog"><i id="mprog"></i></div><div class="row">${C('w.3',MT.slow,s.warp===.3)}${C('w1',MT.normal,s.warp===1)}${C('w3',MT.fast,s.warp===3)} ${cam}</div>`;
+    case 'lunar': return `<p>${t(MT.lunar)}</p><div class="row">${SITES.map(x=>`<button class="chip" data-site="${x.id}" title="${esc(tx(x.note))}">📍 ${t(x.n)}</button>`).join('')}</div>`;
+    case 'loading': return `<p>${t(MT.loading)}</p>`;
+    case 'descent': return `<p>${t(MT.descent)}</p><div class="row"><button class="btn fire" data-hold="fire">🔥 ${t(MT.fire)}</button>${pad}</div><div class="row">${C('assist',MT.assist,s.assist)} ${cam}</div>`;
+    case 'landed': return `<p><b>${t(s.result.grade==='soft'?MT.soft:MT.hard)}</b> ${fmtN(s.result.vv,1)} m/s · ${fmtN(s.result.off,0)} m</p><div class="row">${B('out',MT.out)} ${C('retry',MT.retry)} ${cre}</div>`;
+    case 'crashed': return `<p><b>${t(MT.crash)}</b> ${fmtN(s.result.vv,1)} m/s</p><div class="row">${B('retry',MT.retry)}</div>`;
+    case 'walk': return `<p>${t(MT.walk)}</p><div class="row">${pad} ${B('lab',MT.lab)}</div><div class="row">${C('back',MT.back)} ${cre}</div>`;
+    case 'lab': { const J=s.jump, d=J?.done, v=s.v0;
+      const res=d?`<table class="mres"><tr><th></th><th>${t(MT.h)}</th><th>${t(MT.t)}</th></tr><tr><td>${t(MT.earth)} g=9.81</td><td>${fmtN(MPHYS.height(v,MPHYS.gE),2)} m</td><td>${fmtN(MPHYS.air(v,MPHYS.gE),2)} s</td></tr><tr><td>${t(MT.moon)} g=1.62</td><td>${fmtN(MPHYS.height(v,MPHYS.gM),2)} m</td><td>${fmtN(MPHYS.air(v,MPHYS.gM),2)} s</td></tr></table>
+        <p>${s.pred?`<b>${t(s.pred==='moon'?MT.right:MT.wrong)}</b> `:''}${t(MT.explain)}</p><div class="row">${B('jump',MT.again)} ${C('labdone',MT.done)} ${cre}</div>`:'';
+      return `<p><b>${t(MT.q)}</b></p><div class="row">${['earth','moon','same'].map(k=>C('p-'+k,MT[k],s.pred===k)).join('')}</div>
+        <label class="row">${t(MT.v0)} <input type="range" id="mv0" min="1" max="3" step=".1" value="${v}"> <b id="mv0v">${fmtN(v,1)} m/s</b></label>
+        ${d?res:`<div class="row">${B('jump',MT.jump,J&&!d?'off':'')} <span class="note">${t(MT.twin)}</span></div><div id="mjl" class="note"></div>`}`; }
+  } return ''; }
+function mLive(s){ const h=document.getElementById('mhud'); if(!h) return; let html='';
+  if(s.mode==='cruise'){ const p=document.getElementById('mprog'); if(p) p.style.width=(s.prog*100).toFixed(1)+'%';
+    html=`<b>${fmtN((1-s.prog)*384400)} km</b> · ${t(['剩余','to go'])} · ${fmtN(s.prog*3,1)} ${t(['天','days'])}`; }
+  if(s.mode==='descent'&&Stage.sim){ const S=Stage.sim, hgt=Math.max(0,s.pos.y-2.75-(S.groundAt?.(s.pos.x,s.pos.z)??0));
+    html=`${t(MT.alt)} <b>${fmtN(hgt,0)} m</b> · ${t(MT.vs)} <b class="${Math.abs(s.vel.y)>4?'bad':Math.abs(s.vel.y)>2?'warn':'ok'}">${fmtN(s.vel.y,1)} m/s</b> · ${t(MT.fuel)} <b>${fmtN(s.fuel,0)}%</b>`; }
+  if(s.mode==='lab'&&s.jump){ const J=s.jump, l=document.getElementById('mjl'); if(l&&!J.done) l.innerHTML=`${t(MT.moon)} ${fmtN(J.hM,2)} m · ${t(MT.earth)} ${fmtN(J.hE,2)} m`; }
+  h.innerHTML=html; h.hidden=!html; }
+function onMissionHud(s){ const sig=[s.mode,s.cam,s.warp,s.assist,s.pred,s.jump?.done,s.jump?1:0,s.result?.grade,LANG].join('|');
+  if(sig!==mstate.sig){ mstate.sig=sig; const c=document.getElementById('mctl'); if(c){ c.innerHTML=mControls(s); wireMission(c); }
+    const p=document.getElementById('mpass'); if(p) p.innerHTML=passHTML(); }
+  mLive(s); }
+function wireMission(c){ const A=Stage.sim; if(!A) return;
+  c.onclick=e=>{ const b=e.target.closest('[data-m],[data-site]'); if(!b) return; if(b.dataset.site) return A.chooseSite(b.dataset.site); const m=b.dataset.m;
+    ({plan:A.plan,burn:A.burn,cam:A.toggleCam,assist:()=>A.setAssist(!A.state.assist),out:A.exitShip,retry:A.retryLanding,lab:A.openLab,jump:A.jump,labdone:A.leaveLab,back:A.backToOrbit,creator:openCreator,
+      'w.3':()=>A.setWarp(.3),w1:()=>A.setWarp(1),w3:()=>A.setWarp(3),'p-earth':()=>A.predict('earth'),'p-moon':()=>A.predict('moon'),'p-same':()=>A.predict('same')})[m]?.(); };
+  const r=c.querySelector('#mv0'); if(r) r.oninput=()=>{ A.setV0(+r.value); };
+  c.querySelectorAll('[data-hold]').forEach(b=>{ const k=b.dataset.hold, on=()=>{ b.classList.add('down'); holdKey(k,true); }, off=()=>{ b.classList.remove('down'); holdKey(k,false); };
+    b.addEventListener('pointerdown',e=>{ e.preventDefault(); try{ b.setPointerCapture?.(e.pointerId); }catch{} on(); }); ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,off)); b.oncontextmenu=e=>e.preventDefault(); }); }
+const held=new Set();
+function holdKey(k,on){ on?held.add(k):held.delete(k); const A=Stage.sim; if(!A?.state) return; const x=(held.has('right')?1:0)-(held.has('left')?1:0), z=(held.has('down')?1:0)-(held.has('up')?1:0);
+  if(A.state.mode==='descent'){ A.thrust(held.has('fire')); A.rcsSet(x,z); } else A.walk(x,z); }
+function missionKeys(on){ if(mstate.keys){ removeEventListener('keydown',mstate.keys.d); removeEventListener('keyup',mstate.keys.u); mstate.keys=null; held.clear(); } if(!on) return;
+  const map={Space:'fire',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+  const d=e=>{ if(e.target.closest?.('input,textarea')) return; const A=Stage.sim; if(!A?.state) return; const k=map[e.code];
+    if(k){ e.preventDefault(); if(!e.repeat) holdKey(k,true); return; }
+    if(e.code==='KeyC') A.toggleCam(); if(e.code==='KeyJ'){ A.state.mode==='walk'?A.openLab():A.jump(); }
+    if(e.code==='Enter'){ const m=A.state.mode; ({orbit:A.plan,route:A.burn,landed:A.exitShip,crashed:A.retryLanding,lab:A.jump})[m]?.(); } };
+  const u=e=>{ const k=map[e.code]; if(k) holdKey(k,false); };
+  addEventListener('keydown',d); addEventListener('keyup',u); mstate.keys={d,u}; }
+PAGES.mission.after=v=>{ missionKeys(false); if(!GL){ mission2D(v); return; }
+  if(!Stage.mount(v.querySelector('#ms'),'mission',{},{controls:true})) return; wireTools(v.querySelector('#ms'));
+  Stage.sim.onHud=onMissionHud; mstate.sig=''; onMissionHud(Stage.sim.state); missionKeys(true); };
+
+/* ---------- creator mode: 9:16 framing, scripted camera, bilingual captions, recording to a video file ---------- */
+function openCreator(){ const box=document.getElementById('mcre'); const A=Stage.sim; if(!box||!A) return; const can=A.canShot;
+  box.innerHTML=`<div class="card"><b>${t(MT.creator)}</b><div class="note">${t(['选一个镜头：画面变成 9:16 竖屏，相机按脚本移动，并配双语字幕。可以录成视频保存。','Pick a shot: the view turns 9:16 portrait, the camera follows a script with bilingual captions, and you can record it as a video.'])}</div>
+    <div class="row">${Object.entries(SHOTS).map(([k,l])=>`<button class="chip" data-shot="${k}" ${can(k)?'':'disabled'}>${t(l)}</button>`).join('')}</div>
+    <div class="row"><label><input type="checkbox" id="crec"> ${t(['同时录制视频','Record a video'])}</label> <button class="chip" data-shot="stop">${t(['结束','Stop'])}</button></div><div class="note" id="cmsg"></div></div>`;
+  box.onclick=e=>{ const b=e.target.closest('[data-shot]'); if(!b||b.disabled) return; const k=b.dataset.shot; if(k==='stop') return stopShot(); runShot(k,document.getElementById('crec').checked); };
+  box.scrollIntoView?.({behavior:'smooth',block:'nearest'}); }
+function runShot(k,rec){ const A=Stage.sim, host=document.getElementById('ms'); if(!A||!host) return; host.classList.add('portrait'); Stage.resize();
+  const cap=document.getElementById('mcap'); A.shot(k,(zh,en)=>{ cap.hidden=false; cap.innerHTML=LANG==='en'?esc(en):LANG==='zh'?esc(zh):`${esc(zh)}<br><span class="en">${esc(en)}</span>`; mstate.cap=[zh,en]; },()=>stopShot());
+  if(rec) startRec(); }
+function stopShot(){ const A=Stage.sim, host=document.getElementById('ms'); A?.shot?.(null); host?.classList.remove('portrait'); Stage.resize(); const cap=document.getElementById('mcap'); if(cap) cap.hidden=true; stopRec(); }
+function startRec(){ const src=Stage.r?.domElement, msg=document.getElementById('cmsg'); if(!src?.captureStream||!window.MediaRecorder){ if(msg) msg.textContent=tx(['这个浏览器不能录制视频。','This browser cannot record video.']); return; }
+  const comp=document.createElement('canvas'), W=720, H=1280; comp.width=W; comp.height=H; const x=comp.getContext('2d');
+  Stage.sim.recDraw=()=>{ const s=src; const k=Math.max(W/s.width,H/s.height), w=s.width*k, h=s.height*k; x.fillStyle='#000'; x.fillRect(0,0,W,H); x.drawImage(s,(W-w)/2,(H-h)/2,w,h);
+    const c=mstate.cap; if(!c) return; x.textAlign='center'; x.fillStyle='rgba(0,0,0,.45)'; x.fillRect(0,H-230,W,200); x.fillStyle='#fff';
+    const lines=LANG==='en'?[c[1]]:LANG==='zh'?[c[0]]:[c[0],c[1]]; let y=H-170; for(const ln of lines){ x.font=(ln===c[0]?'bold 40px ':'32px ')+'system-ui,sans-serif'; wrap(x,ln,W/2,y,W-80,44).forEach(()=>{}); y+=ln===c[0]?60:46; } };
+  const types=['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm']; const type=types.find(t=>MediaRecorder.isTypeSupported?.(t))||'';
+  const mr=new MediaRecorder(comp.captureStream(30),type?{mimeType:type,videoBitsPerSecond:6e6}:{}); const parts=[];
+  mr.ondataavailable=e=>e.data.size&&parts.push(e.data); mr.onstop=()=>{ const blob=new Blob(parts,{type:mr.mimeType||'video/webm'}); const url=URL.createObjectURL(blob);
+    if(msg) msg.innerHTML=`<a class="btn" download="space360-${Date.now()}.${(mr.mimeType||'').includes('mp4')?'mp4':'webm'}" href="${url}">${t(['保存视频','Save the video'])}</a>`; };
+  mr.start(500); mstate.rec=mr; if(msg) msg.textContent=tx(['录制中…','Recording…']); }
+function wrap(x,text,cx,y,maxW,lh){ const words=[...text]; let line='', out=[]; const isCJK=/[\u3000-\u9fff]/.test(text); const toks=isCJK?words:text.split(' ');
+  for(const w of toks){ const test=line+(isCJK||!line?'':' ')+w; if(x.measureText(test).width>maxW&&line){ out.push(line); line=w; } else line=test; } out.push(line);
+  out.forEach((l,i)=>x.fillText(l,cx,y+i*lh)); return out; }
+function stopRec(){ if(Stage.sim) Stage.sim.recDraw=null; if(mstate.rec&&mstate.rec.state!=='inactive') mstate.rec.stop(); mstate.rec=null; }
+
+/* ---------- the same journey in 2D, for devices without WebGL ---------- */
+function mission2D(v){ const cv=v.querySelector('#m2d'), ctl=v.querySelector('#m2c'); if(!cv?.getContext) return; const x=cv.getContext('2d'); if(!x) return;
+  const S={mode:'orbit',prog:0,alt:300,vy:-14,fuel:100,thr:false,assist:true,res:null,jump:null,v0:2,pred:null,site:null}; let last=performance.now(), raf=0;
+  const W=cv.width, H=cv.height;
+  function ui(){ const B=(id,l)=>`<button class="btn" data-k="${id}">${t(l)}</button>`, C=(id,l,on)=>`<button class="chip ${on?'on':''}" data-k="${id}">${t(l)}</button>`;
+    ctl.innerHTML=S.mode==='orbit'?`<p>${t(MT.orbit)}</p>${B('plan',MT.plan)}`:S.mode==='route'?`<p>${t(MT.route)}</p>${B('burn',MT.burn)}`:S.mode==='cruise'?`<p>${t(MT.cruise)}</p>`
+      :S.mode==='lunar'?`<p>${t(MT.lunar)}</p><div class="row">${SITES.map(s=>`<button class="chip" data-k="s-${s.id}">📍 ${t(s.n)}</button>`).join('')}</div>`
+      :S.mode==='descent'?`<p>${t(MT.descent)}</p><div class="row"><button class="btn fire" data-hold2="1">🔥 ${t(MT.fire)}</button> ${C('assist',MT.assist,S.assist)}</div>`
+      :S.mode==='landed'?`<p><b>${t(S.res==='crash'?MT.crash:S.res==='soft'?MT.soft:MT.hard)}</b></p>${S.res==='crash'?B('retry',MT.retry):B('lab',MT.lab)}`
+      :`<p><b>${t(MT.q)}</b></p><div class="row">${['earth','moon','same'].map(k=>C('p-'+k,MT[k],S.pred===k)).join('')}</div><div class="row">${B('jump',S.jump?.done?MT.again:MT.jump)}</div>${S.jump?.done?`<p>${S.pred?`<b>${t(S.pred==='moon'?MT.right:MT.wrong)}</b> `:''}${t(MT.explain)}</p>`:''}`;
+    const f=ctl.querySelector('[data-hold2]'); if(f){ f.onpointerdown=e=>{ e.preventDefault(); S.thr=true; }; f.onpointerup=f.onpointerleave=f.onpointercancel=()=>{ S.thr=false; }; } }
+  ctl.onclick=e=>{ const k=e.target.closest('[data-k]')?.dataset.k; if(!k) return;
+    if(k==='plan') S.mode='route'; else if(k==='burn'){ S.mode='cruise'; S.prog=0; } else if(k.startsWith('s-')){ S.site=k.slice(2); Object.assign(S,{mode:'descent',alt:300,vy:-14,fuel:100,res:null}); }
+    else if(k==='assist') S.assist=!S.assist; else if(k==='retry') Object.assign(S,{mode:'descent',alt:300,vy:-14,fuel:100,res:null}); else if(k==='lab') S.mode='lab';
+    else if(k.startsWith('p-')) S.pred=k.slice(2); else if(k==='jump') S.jump={t:0,v:S.v0,done:false}; ui(); };
+  cv.onclick=e=>{ if(S.mode!=='orbit') return; const r=cv.getBoundingClientRect(), px=(e.clientX-r.left)/r.width*W, py=(e.clientY-r.top)/r.height*H; if(Math.hypot(px-W*.8,py-H*.25)<50){ S.mode='route'; ui(); } };
+  function draw(now){ const dt=Math.min(.1,(now-last)/1000)*(window.__m2dSpeed||1); last=now; if(!document.body.contains(cv)){ cancelAnimationFrame(raf); return; }
+    x.fillStyle='#03040a'; x.fillRect(0,0,W,H); x.fillStyle='#fff'; for(let i=0;i<80;i++){ x.globalAlpha=.3+((i*37)%7)/10; x.fillRect((i*131)%W,(i*71)%H,1.5,1.5); } x.globalAlpha=1;
+    if(['orbit','route','cruise','lunar'].includes(S.mode)){ const E=[W*.22,H*.68], M=[W*.8,H*.25];
+      const g=x.createRadialGradient(E[0]-20,E[1]-20,10,E[0],E[1],80); g.addColorStop(0,'#5fa2ff'); g.addColorStop(1,'#123a7a'); x.fillStyle=g; x.beginPath(); x.arc(...E,80,0,7); x.fill();
+      x.strokeStyle='rgba(120,180,255,.6)'; x.lineWidth=3; x.beginPath(); x.arc(...E,83,0,7); x.stroke(); x.fillStyle='#bdbab5'; x.beginPath(); x.arc(...M,24,0,7); x.fill();
+      const P=k=>[E[0]+(M[0]-E[0])*k, E[1]+(M[1]-E[1])*k-Math.sin(k*Math.PI)*120];
+      if(S.mode!=='orbit'){ x.setLineDash([8,6]); x.strokeStyle='#7fd4ff'; x.beginPath(); for(let k=0;k<=1.001;k+=.02){ const p=P(k); k?x.lineTo(...p):x.moveTo(...p); } x.stroke(); x.setLineDash([]); }
+      if(S.mode==='cruise'){ S.prog=Math.min(1,S.prog+dt/20); if(S.prog>=1){ S.mode='lunar'; ui(); } }
+      const p=S.mode==='orbit'||S.mode==='route'?[E[0]+Math.cos(now/900)*95,E[1]+Math.sin(now/900)*95*.35]:S.mode==='lunar'?[M[0]+Math.cos(now/500)*34,M[1]+Math.sin(now/500)*34*.4]:P(ease(S.prog));
+      x.fillStyle='#ffd27a'; x.beginPath(); x.arc(...p,5,0,7); x.fill(); }
+    if(S.mode==='descent'||S.mode==='landed'){ const gy=H*.86; x.fillStyle='#55534f'; x.fillRect(0,gy,W,H-gy);
+      if(S.mode==='descent'){ let thr=S.thr; if(S.assist&&!thr){ const want=-Math.max(1.2,Math.min(9,S.alt/9)); thr=(want-S.vy)>0; } if(S.fuel<=0) thr=false;
+        S.vy+=((thr?4.2:0)-1.62)*dt; S.alt+=S.vy*dt; if(thr) S.fuel=Math.max(0,S.fuel-dt*1.6);
+        if(S.alt<=0){ const vv=Math.abs(S.vy); S.res=vv<=2?'soft':vv<=4?'hard':'crash'; S.alt=0; S.mode='landed'; if(S.res!=='crash') Passport.stamp('moon-landing',S.site); ui(); }
+        S._thr=thr; }
+      const ly=gy-20-S.alt*(gy-60)/320; x.fillStyle='#e8e8e4'; x.beginPath(); x.moveTo(W/2,ly-34); x.lineTo(W/2+22,ly); x.lineTo(W/2-22,ly); x.fill();
+      x.strokeStyle='#c9a24a'; x.lineWidth=3; x.beginPath(); x.moveTo(W/2-16,ly); x.lineTo(W/2-26,ly+18); x.moveTo(W/2+16,ly); x.lineTo(W/2+26,ly+18); x.stroke();
+      if(S._thr&&S.mode==='descent'){ x.fillStyle='#ffb26a'; x.beginPath(); x.moveTo(W/2-9,ly+2); x.lineTo(W/2+9,ly+2); x.lineTo(W/2,ly+30+Math.random()*10); x.fill(); }
+      x.fillStyle='#fff'; x.font='20px system-ui,sans-serif'; x.fillText(`${tx(MT.alt)} ${S.alt.toFixed(0)} m   ${tx(MT.vs)} ${S.vy.toFixed(1)} m/s   ${tx(MT.fuel)} ${S.fuel.toFixed(0)}%`,16,30); }
+    if(S.mode==='lab'){ const gy=H*.85; x.fillStyle='#55534f'; x.fillRect(0,gy,W,H-gy); const J=S.jump; let zE=0,zM=0;
+      if(J&&!J.done){ J.t+=dt; zE=Math.max(0,J.v*J.t-.5*9.81*J.t*J.t); zM=Math.max(0,J.v*J.t-.5*1.62*J.t*J.t); if(J.t>MPHYS.air(J.v,1.62)){ J.done=true; Passport.stamp('moon-jump'); ui(); } }
+      const fig=(cx,z,colr,lab)=>{ const y=gy-z*150; x.strokeStyle=colr; x.lineWidth=5; x.beginPath(); x.arc(cx,y-70,12,0,7); x.moveTo(cx,y-58); x.lineTo(cx,y-25); x.lineTo(cx-12,y); x.moveTo(cx,y-25); x.lineTo(cx+12,y); x.moveTo(cx-16,y-48); x.lineTo(cx+16,y-48); x.stroke();
+        x.fillStyle='#fff'; x.font='18px system-ui,sans-serif'; x.fillText(lab,cx-50,gy+30); };
+      fig(W*.3,zE,'#6fb0ff',tx(MT.earth)+' g=9.81'); fig(W*.7,zM,'#f2f2ee',tx(MT.moon)+' g=1.62'); }
+    raf=requestAnimationFrame(draw); }
+  ui(); raf=requestAnimationFrame(draw); }
+
+PAGES.more.after=v=>{ const c=v.querySelector('#lowmem'); if(c) c.onchange=()=>Tex.setLowMem(c.checked);
+  Tex.init().then(on=>{ const i=v.querySelector('#texinfo'); if(!i) return; i.innerHTML=on?`${t(MT.maps)}: ${Tex.files.size} ${t(['组','sets'])} · ${t(['本设备最高','this device up to'])} ${Tex.maxW()/1024}K`:t(['真实地图还没有放到网站上，现在用程序生成的表面。','The real maps are not on the website yet, so the surfaces are drawn by code.']); }); };
+const _route=route; route=function(){ missionKeys(false); stopRec?.(); return _route.apply(this,arguments); };
 applyStatic(); applyTheme(); route();
 
 /* ---------- install as an app ---------- */
