@@ -1,0 +1,43 @@
+{
+ "maps": {
+  "Lunar/ldem_16_uint.tif": {
+   "aligned": false,
+   "landmarks": {
+    "Tycho crater": {
+     "centre_m": -3173,
+     "ring_m": 652,
+     "pass": true
+    },
+    "Copernicus crater": {
+     "centre_m": -3422,
+     "ring_m": -644,
+     "pass": true
+    },
+    "Mare Crisium": {
+     "centre_m": -3584,
+     "ring_m": -3059,
+     "pass": false
+    }
+   }
+  },
+  "Lunar/lroc_color_2k.jpg": {
+   "aligned": true,
+   "crisium_inside": 133.3,
+   "crisium_ring": 146.7,
+   "shifted_180_would_pass": false
+  },
+  "Maps/2k_moon.jpg": {
+   "aligned": true,
+   "crisium_inside": 74.5,
+   "crisium_ring": 94.1,
+   "shifted_180_would_pass": false
+  },
+  "Maps/8k_moon.jpg": {
+   "aligned": true,
+   "crisium_inside": 74.4,
+   "crisium_ring": 94.0,
+   "shifted_180_would_pass": false
+  }
+ },
+ "all_aligned": false
+}
