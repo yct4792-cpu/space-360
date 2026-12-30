@@ -9,7 +9,9 @@ on:
     paths: [assets/manifest.json, 'tools/**', .github/workflows/assets.yml]
 permissions:
   contents: write
-concurrency: { group: assets-${{ github.ref }}, cancel-in-progress: false }
+concurrency:
+  group: assets-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -17,7 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
+        with:
+          python-version: '3.12'
       - run: pip install pillow numpy
       - name: Download and verify (small batches, retries)
         id: fetch
