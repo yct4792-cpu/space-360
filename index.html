@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="太空360">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>太空 360 · Space 360</title>
 <meta name="claude:search" content="A bilingual Chinese and English 3D space encyclopedia for phones. Fly around the Sun, every planet, Pluto and their major moons and zoom right down to procedurally drawn surfaces, open the Milky Way, black holes and nearby star systems, and play hands-on labs on gravity, the habitable zone, falling into a black hole and the scale of the universe. Each world has facts, how it formed, missions, videos and reference pop-ups.">
 <style>
@@ -28,6 +31,7 @@ h1{font-size:26px;margin:4px 0 10px;line-height:1.15}h2{font-size:19px;margin:20
 .seg button{border:0;background:none;padding:6px 10px;border-radius:99px;font-size:13px;min-height:32px}
 .seg button[aria-pressed=true]{background:var(--brand);color:#fff;font-weight:700}
 [data-theme=dark] .seg button[aria-pressed=true]{color:#121420}
+.pwa{display:flex;gap:12px;align-items:center;margin:12px 0}.pwa img{width:48px;height:48px;border-radius:12px;flex:none}.pwa .note{margin:2px 0 0}.pwa ol{margin:6px 0 0;padding-left:20px}
 .icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);flex:none}
 main{padding:14px 14px calc(84px + var(--safe-b));max-width:1000px;margin:auto}
 .tabbar{position:fixed;inset:auto 0 0 0;display:flex;background:var(--card);border-top:1px solid var(--line);
@@ -131,6 +135,14 @@ label.chk input{width:20px;height:20px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
+<script>
+/* Install as an app: keep the browser's install offer and start the offline worker (website only, not the Claude preview). */
+window.__pwa={prompt:null,installed:matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
+  web:location.protocol==='https:'&&!self.claude&&!/(^|\.)(claude|anthropic|claudeusercontent)\./.test(location.hostname)};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();__pwa.prompt=e;document.dispatchEvent(new Event('pwa'));});
+addEventListener('appinstalled',()=>{__pwa.installed=true;__pwa.prompt=null;document.dispatchEvent(new Event('pwa'));});
+if(__pwa.web&&'serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}
@@ -1887,7 +1899,7 @@ function rerender(){ const [page,id]=parseHash(); if(page==='d'&&ITEMS[id]){ ren
 function renderPage(p,noMount){ const v=document.getElementById('view'); v.dataset.page=p; v.innerHTML=PAGES[p]();
   const on=TAB_OF[p]||p;
   document.getElementById('tabbar').innerHTML=TABS.map(([k,i])=>`<a href="#${k}" class="${k===on?'on':''}"${k===on?' aria-current="page"':''}><span>${i}</span>${t(UI[k])}</a>`).join('');
-  if(!noMount) PAGES[p].after?.(v); window.scrollTo(0,0); }
+  if(!noMount) PAGES[p].after?.(v); pwaWire(); window.scrollTo(0,0); }
 let depth=0; addEventListener('hashchange',()=>{ depth++; route(); });
 addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(!document.getElementById('pop').hidden){ closePop(); return; }
   if(!document.getElementById('sheet').hidden||!document.getElementById('bsheet').hidden) back(); });
@@ -1914,6 +1926,7 @@ const PAGES={
   home(){ return `
     <div class="stage" id="hero">${stageTools()}</div>
     <div class="herobar"><div><b>${t(UI.explore)}</b><div class="note">${t(UI.hint)}</div></div><a class="btn" href="#explore">${t(UI.enter)}</a></div>
+    <div id="pwaHome">${pwaBox(true)}</div>
     <p>${t(UI.intro)}</p>
     <h2>☀️ ${t(UI.solar)}</h2><div class="grid">${SOL_ORDER.map(bodyCard).join('')}</div>
     <h2>🌙 ${t(UI.moonsT)}</h2><div class="chips">${Object.keys(BODIES).filter(k=>BODIES[k].kind==='moon').map(k=>`<a class="chip" href="#b-${k}">${BODIES[k].emoji} ${t(BODIES[k].name)}</a>`).join('')}</div>
@@ -1937,7 +1950,7 @@ const PAGES={
     ${Object.entries(CATS).filter(([c])=>LAB_ORDER.some(id=>ITEMS[id].cat===c)).map(([c,cat])=>`<h2><span style="color:${cat.color}">●</span> ${t(cat.name)}</h2>
       <div class="grid">${LAB_ORDER.filter(id=>ITEMS[id].cat===c).map(labCard).join('')}</div>`).join('')}
     <p class="note">${t(UI.illus)}</p>`; },
-  more(){ return `<h1>${t(UI.more)}</h1><div class="grid">
+  more(){ return `<h1>${t(UI.more)}</h1><div id="pwaMore">${pwaBox(false)}</div><div class="grid">
     <a class="card stripe" href="#history"><b>📜 ${t(UI.history)}</b><div class="note">${t(['从巨石阵到旅行者 1 号的时间线','A timeline from Stonehenge to Voyager 1'])}</div></a>
     <a class="card stripe" href="#map"><b>🌍 ${t(UI.map)}</b><div class="note">${t(['在地球仪上看这些事件发生在哪里','See where on Earth each event happened'])}</div></a>
     <a class="card stripe" href="#practice"><b>🔭 ${t(UI.practice)}</b><div class="note">${t(['观星装备清单和小测验','Stargazing kit checklist and a quiz'])}</div></a></div>
@@ -2151,6 +2164,22 @@ function closeBody(keepStage){ const s=document.getElementById('bsheet'); if(s.h
   document.body.style.overflow=''; if(!keepStage) Stage.unmount(); }
 
 applyStatic(); applyTheme(); route();
+
+/* ---------- install as an app ---------- */
+function pwaBox(short){ const P=window.__pwa||{}, SITE='https://yct4792-cpu.github.io/space-360/'; const ua=navigator.userAgent||'';
+  const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  const head=(title,body)=>`<div class="card pwa"><img src="icons/icon-192.png" alt="" onerror="this.remove()"><div style="flex:1"><b>${title}</b>${body}</div></div>`;
+  if(P.installed) return short?'':head(t(['已安装为应用','Installed as an app']),`<div class="note">${t(['你正在使用太空 360 应用。没有网络也能打开；视频和参考网页仍需要网络。','You are using the Space 360 app. It works without internet; videos and reference pages still need it.'])}</div>`);
+  if(P.prompt) return head(t(['把太空 360 安装成应用','Install Space 360 as an app']),`<div class="note">${t(['放到主屏幕，全屏打开，没有网络也能用。','Put it on your home screen, open it full screen, and use it without internet.'])}</div><button class="btn" id="pwaGo" style="margin-top:8px">${t(['安装','Install'])}</button>`);
+  if(short) return '';
+  if(!P.web) return head(t(['安装成应用','Install as an app']),`<div class="note">${t(['预览里不能安装。请用手机浏览器打开网站，再按那里的“安装”：','Installing does not work in this preview. Open the website in your phone browser and press Install there:'])} <a href="${SITE}" target="_blank" rel="noopener">${SITE}</a></div>`);
+  if(ios) return head(t(['安装成应用（iPhone / iPad）','Install as an app (iPhone or iPad)']),`<ol class="note"><li>${t(['用 Safari 打开这个页面','Open this page in Safari'])}</li><li>${t(['点“分享”按钮 ⬆️','Tap the Share button ⬆️'])}</li><li>${t(['选“添加到主屏幕”','Choose Add to Home Screen'])}</li></ol>`);
+  return head(t(['安装成应用','Install as an app']),`<ol class="note"><li>${t(['打开浏览器菜单 ⋮','Open the browser menu ⋮'])}</li><li>${t(['选“安装应用”或“添加到主屏幕”','Choose Install app or Add to Home screen'])}</li></ol>`); }
+function pwaWire(){ const g=document.getElementById('pwaGo'); if(!g) return;
+  g.onclick=async()=>{ const P=window.__pwa; if(!P?.prompt) return; P.prompt.prompt(); try{ await P.prompt.userChoice; }catch(_){} P.prompt=null; pwaRefresh(); }; }
+function pwaRefresh(){ const h=document.getElementById('pwaHome'); if(h) h.innerHTML=pwaBox(true);
+  const m=document.getElementById('pwaMore'); if(m) m.innerHTML=pwaBox(false); pwaWire(); }
+document.addEventListener('pwa',pwaRefresh);
 </script>
 </body>
 </html>

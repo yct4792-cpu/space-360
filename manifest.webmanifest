@@ -1,0 +1,29 @@
+{
+  "id": "./",
+  "name": "太空 360 · Space 360",
+  "short_name": "Space 360",
+  "description": "A bilingual 3D space encyclopedia: the Sun, planets, moons, the Milky Way, black holes and hands-on labs.",
+  "lang": "zh",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121420",
+  "theme_color": "#3a3f8f",
+  "categories": ["education", "science"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "screenshots": [
+    {"src": "previews/saturn-rings.png", "sizes": "800x600", "type": "image/png", "form_factor": "wide", "label": "Saturn and its rings"},
+    {"src": "previews/black-hole.png", "sizes": "800x600", "type": "image/png", "form_factor": "wide", "label": "A black hole bending light"},
+    {"src": "previews/milky-way.png", "sizes": "800x600", "type": "image/png", "form_factor": "wide", "label": "The Milky Way"}
+  ],
+  "shortcuts": [
+    {"name": "Explore the planets", "short_name": "Planets", "url": "./#explore", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Deep space", "short_name": "Deep space", "url": "./#deep", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Labs", "short_name": "Labs", "url": "./#labs", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]}
+  ]
+}

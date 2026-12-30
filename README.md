@@ -19,4 +19,14 @@ A bilingual Chinese and English 3D space encyclopedia, built for phones.
 |---|---|---|
 | ![](previews/moon-closeup.png) | ![](previews/saturn-rings.png) | ![](previews/black-hole.png) |
 
+## Install it as an app
+
+Space 360 is an installable web app (PWA). After the first visit it opens with no internet; only videos and reference pages need a connection.
+
+- **Android (Chrome):** open the site and press **Install** on the card at the top of the home page, or open the menu ⋮ and choose **Install app**.
+- **iPhone or iPad (Safari):** tap **Share**, then **Add to Home Screen**.
+- **Computer (Chrome or Edge):** press the install icon at the right end of the address bar.
+
+App files: `manifest.webmanifest` (name, icons, shortcuts), `sw.js` (offline copy; it checks the page online first, so updates arrive), and `icons/`.
+
 Surface detail is drawn by code as an illustration, not a real map. Everything is in one file, `index.html`; the 3D uses three.js from a CDN.
