@@ -1,0 +1,45 @@
+# Downloads the 123 source assets listed in assets/manifest.json, checks each SHA-256,
+# makes the browser-ready copies, checks Moon map alignment, and commits the results to this branch.
+# Runs when this file, the manifest or the tools change on the simulator branch, or by hand from the Actions tab.
+name: Fetch and verify assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [simulator-v3]
+    paths: [assets/manifest.json, 'tools/**', .github/workflows/assets.yml]
+permissions:
+  contents: write
+concurrency: { group: assets-${{ github.ref }}, cancel-in-progress: false }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow numpy
+      - name: Download and verify (small batches, retries)
+        id: fetch
+        continue-on-error: true
+        run: python3 tools/fetch_assets.py --batch 6 --pause 3
+      - name: Make browser-ready copies
+        run: python3 tools/build_assets.py
+      - name: Check Moon map alignment
+        run: python3 tools/check_moon_alignment.py
+      - name: Summary
+        run: |
+          python3 - >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json
+          r=json.load(open('assets/fetch-report.json'))
+          print(f"### Verified {r['verified_count']} of {r['manifest_count']} assets")
+          for p,f in r['failed'].items(): print(f"- {p}: {f['reason']}")
+          PY
+      - name: Commit verified assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add assets
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -m "Add verified source assets and browser-ready copies"
+          git push
